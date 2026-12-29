@@ -667,6 +667,19 @@ describe('card', () => {
     expect(content()).not.toContain('Could not listen');
   });
 
+  it('ROW-2 loads the entity registry again after a lost connection', async () => {
+    const { hass } = fakeHass();
+    const load = vi.fn().mockRejectedValueOnce(new Error('lost')).mockImplementation(hass.callWS);
+    await mount({ ...hass, callWS: load });
+    expect(load).toHaveBeenCalledOnce();
+    card.hass = { ...hass, callWS: load, connected: false };
+    await settle();
+    expect(load).toHaveBeenCalledOnce();
+    card.hass = { ...hass, callWS: load };
+    await settle();
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+
   it('MAP-6 explains a missing package or entity', async () => {
     await mount(fakeHass({ states: {} }).hass);
     expect(content()).toContain('install the map package');

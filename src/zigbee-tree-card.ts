@@ -215,7 +215,11 @@ export class ZigbeeTreeCard extends LitElement {
         clearTimeout(this.reload);
         this.reload = setTimeout(() => this.loadRegistry(), 500);
       }, 'entity_registry_updated')
-      .catch(() => undefined);
+      .catch(() => {
+        // The next attempt subscribes again.
+        this.registryEvents = undefined;
+        return undefined;
+      });
   }
 
   private startLive(): void {
@@ -246,7 +250,9 @@ export class ZigbeeTreeCard extends LitElement {
     const hass = this.hass;
     if (!hass || !this.isConnected) return;
     this.focused = this.shadowRoot?.activeElement?.getAttribute('data-focus') ?? null;
-    if (!this.registryRequested) this.loadRegistry();
+    // Changes during an interruption are not reported, and a request can fail because of it.
+    if (hass.connected === false) this.registryRequested = false;
+    else if (!this.registryRequested) this.loadRegistry();
 
     this.i18n = localizer(
       this.config.language ?? hass.locale?.language ?? hass.language ?? 'en',
