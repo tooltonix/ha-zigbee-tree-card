@@ -67,8 +67,8 @@ Version 1.0 covers everything the most complete existing card offers and adds wh
 
 | ID | Requirement |
 |---|---|
-| ROW-1 | A row shows an icon for the device type, the name, last seen, and link quality as a number plus bars. |
-| ROW-2 | A battery device also shows its battery level with an icon in the same row. Mains-powered devices show none. |
+| ROW-1 | A row shows an icon for the kind of device (for example plug, thermostat or window contact; without a match, for its role in the mesh), the name, last seen, and link quality as a number plus bars. |
+| ROW-2 | A battery device also shows its battery level with an icon in the same row, coloured green above 50 %, orange above 20 % and red from 20 % down. Mains-powered devices show none. |
 | ROW-3 | Missing values are omitted or shown as "–". They are never shown as 0. |
 | ROW-4 | A device not seen for `stale_after` hours, or reported unavailable, is dimmed and carries a warning icon with text for screen readers. |
 | ROW-5 | Tapping a device selects it and opens its details (DET-1). |

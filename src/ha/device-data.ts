@@ -1,6 +1,22 @@
 import type { HassDevice, HassEntity, RegistryEntry } from './types';
 
+export type DeviceKind =
+  | 'thermostat'
+  | 'lock'
+  | 'cover'
+  | 'fan'
+  | 'light'
+  | 'smoke'
+  | 'water'
+  | 'motion'
+  | 'window'
+  | 'door'
+  | 'plug'
+  | 'thermometer';
+
 export interface DeviceData {
+  /** What the device is, judged by its entities. */
+  kind: DeviceKind | null;
   battery: number | null;
   lqi: number | null;
   /** Milliseconds since the epoch. */
@@ -11,6 +27,25 @@ export interface DeviceData {
 
 const PREFIX = 'zigbee2mqtt_';
 const DOMAINS = ['climate', 'light', 'cover', 'lock', 'fan', 'switch', 'binary_sensor', 'sensor'];
+
+/**
+ * Entity domain, or domain and device class, per kind. The first match wins: a thermostat also
+ * has switches, and many devices measure their temperature on the side.
+ */
+const KINDS: [DeviceKind, string[]][] = [
+  ['thermostat', ['climate']],
+  ['lock', ['lock']],
+  ['cover', ['cover']],
+  ['fan', ['fan']],
+  ['light', ['light']],
+  ['smoke', ['binary_sensor.smoke']],
+  ['water', ['binary_sensor.moisture']],
+  ['motion', ['binary_sensor.motion', 'binary_sensor.occupancy', 'binary_sensor.presence']],
+  ['window', ['binary_sensor.window']],
+  ['door', ['binary_sensor.door', 'binary_sensor.opening', 'binary_sensor.garage_door']],
+  ['plug', ['switch', 'sensor.power']],
+  ['thermometer', ['sensor.temperature', 'sensor.humidity']],
+];
 
 const domainOf = (entityId: string): string => entityId.slice(0, entityId.indexOf('.'));
 
@@ -60,6 +95,7 @@ function read(
   states: Record<string, HassEntity | undefined>,
 ): DeviceData {
   const data: DeviceData = {
+    kind: null,
     battery: null,
     lqi: null,
     lastSeen: null,
@@ -69,12 +105,16 @@ function read(
   let enabled = 0;
   let gone = 0;
   let rank = DOMAINS.length;
+  const features = new Set<string>();
   for (const entry of entries) {
     const state = states[entry.entity_id];
     if (entry.disabled_by || !state) continue;
     enabled++;
     if (state.state === 'unavailable') gone++;
     const domain = domainOf(entry.entity_id);
+    if (!entry.entity_category) {
+      features.add(domain).add(`${domain}.${state.attributes.device_class}`);
+    }
     const order = DOMAINS.indexOf(domain);
     if (order >= 0 && order < rank && !entry.entity_category && !entry.hidden_by) {
       rank = order;
@@ -93,6 +133,7 @@ function read(
       data.battery = number(state.state);
     }
   }
+  data.kind = KINDS.find(([, signs]) => signs.some((sign) => features.has(sign)))?.[0] ?? null;
   data.unavailable = enabled > 0 && gone === enabled;
   return data;
 }

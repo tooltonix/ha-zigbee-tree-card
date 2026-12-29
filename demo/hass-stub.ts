@@ -13,6 +13,15 @@ const SHAPES: Record<string, string> = {
   'mdi:help-circle-outline': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm-1 4h2v7h-2zm0 8h2v2h-2z',
   'mdi:information-outline': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm-1 4h2v2h-2zm0 4h2v6h-2z',
 };
+Object.assign(SHAPES, {
+  'mdi:power-plug': 'M8 3h2v5h4V3h2v5h2v5l-4 4v4h-4v-4l-4-4V8h2z',
+  'mdi:thermometer': 'M10 3h4v10.5a5 5 0 1 1-4 0z',
+  'mdi:thermostat':
+    'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 3a6 6 0 1 1 0 12 6 6 0 0 1 0-12zm-1 1h2v6h-2z',
+  'mdi:window-closed-variant': 'M4 3h16v18H4zm2 2v14h5V5zm7 0v14h5V5z',
+  'mdi:door': 'M6 3h12v18H6zm8 8v2h2v-2z',
+  'mdi:lightbulb': 'M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2zM9 19h6v2H9z',
+});
 const BATTERY = 'M9 2h6v2h3v18H6V4h3z';
 
 class StubIcon extends HTMLElement {
@@ -107,6 +116,17 @@ const HOME: Device[] = [
   e(19, 'Cellar climate sensor', 3, 35, 66),
 ];
 
+/** Domain and device class of the main entity. */
+function entityFor({ name, type }: Device): [string, string?] {
+  if (name.includes('tree')) return ['light'];
+  if (type === 'router') return ['switch'];
+  if (name.includes('thermostat')) return ['climate'];
+  if (name.includes('window')) return ['binary_sensor', 'window'];
+  if (name.includes('door')) return ['binary_sensor', 'door'];
+  if (name.includes('button')) return ['event'];
+  return ['sensor', 'temperature'];
+}
+
 const attributes = () => ({
   schema: 1,
   nodes: HOME.map((d) => ({
@@ -148,7 +168,8 @@ for (const d of HOME.filter((device) => device.type !== 'coordinator')) {
       entity_category: category,
     });
   };
-  add(d.type === 'router' ? `switch.demo_${d.n}` : `sensor.demo_${d.n}`, 'on');
+  const [domain, deviceClass] = entityFor(d);
+  add(`${domain}.demo_${d.n}`, 'on', deviceClass ? { device_class: deviceClass } : {});
   if (d.battery !== undefined) {
     add(
       `sensor.demo_${d.n}_battery`,
