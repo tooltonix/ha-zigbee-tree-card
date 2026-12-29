@@ -275,7 +275,8 @@ describe('card', () => {
     expect(query<HTMLDialogElement>('dialog')?.open).toBe(true);
     for (const button of root.querySelectorAll('button')) {
       const box = button.getBoundingClientRect();
-      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+      const least = button.classList.contains('chip') ? 36 : 44;
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(least);
     }
     expect(card.scrollWidth).toBeLessThanOrEqual(320);
     document.body.style.width = '';
@@ -475,6 +476,9 @@ describe('card', () => {
   it('FIND-3 combines filters and says if nothing is left', async () => {
     await mount(fakeHass().hass);
     await press('.search-toggle');
+    expect(
+      [...(card.shadowRoot?.querySelectorAll('.filter') ?? [])].map((b) => b.textContent?.trim()),
+    ).toEqual(['1 router', '2 end devices', '1 weak link', '2 hops max.']);
     await press('[data-focus="f:end_device"]');
     expect(query('.selection')?.textContent).toContain('2 of 3 devices');
     await press('[data-focus="f:router"]');

@@ -9,6 +9,7 @@ export interface SearchContext {
   matches: number;
   current: number;
   filters: ReadonlySet<Filter>;
+  counts: Record<Filter, number>;
   search(query: string): void;
   next(): void;
   toggle(filter: Filter): void;
@@ -50,16 +51,16 @@ export function renderSearch(ctx: SearchContext): TemplateResult {
           : nothing
       }
     </div>
-    <div class="filters" role="group" aria-label=${i18n.t('filters')}>
+    <div class="chips filters" role="group" aria-label=${i18n.t('filters')}>
       ${FILTERS.map(
         (filter) => html`<button
           type="button"
-          class="filter"
+          class="chip filter"
           data-focus="f:${filter}"
           aria-pressed=${ctx.filters.has(filter) ? 'true' : 'false'}
           @click=${() => ctx.toggle(filter)}
         >
-          ${i18n.t(`filter_${filter}`)}
+          <span>${i18n.plural(`filter_${filter}`, ctx.counts[filter])}</span>
         </button>`,
       )}
     </div>
@@ -106,20 +107,12 @@ export const searchStyles = css`
     height: 44px;
   }
   .filters {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 8px;
-    margin-top: 8px;
+    margin-top: 4px;
   }
-  .filter {
-    min-width: 44px;
-    min-height: 44px;
-    padding: 4px 12px;
-    border-radius: 12px;
-    font-size: 13px;
+  .filter span {
     box-shadow: inset 0 0 0 1px var(--divider-color, #c7c7c7);
   }
-  .filter[aria-pressed='true'] {
+  .filter[aria-pressed='true'] span {
     background: color-mix(in srgb, var(--primary-color, #03a9f4) 20%, transparent);
     box-shadow: inset 0 0 0 2px var(--primary-color, #03a9f4);
   }

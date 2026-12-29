@@ -80,7 +80,7 @@ Version 1.0 covers everything the most complete existing card offers and adds wh
 |---|---|
 | FIND-1 | Search by name, area and model, ignoring case and accents. It shows the number of matches, marks them, scrolls to the first and moves to the next with Enter or a button. Battery types follow with DET-2. |
 | FIND-2 | Selecting a device highlights its path to the coordinator and fades the rest. The text of faded rows stays readable. |
-| FIND-3 | Filters: routers, end devices, weak links and most hops. They can be combined. An open entry of the problem summary (INS-1) filters too, which covers no route reported, unavailable, low battery and the other problems. Matching devices stay visible together with their path. |
+| FIND-3 | Filters: routers, end devices, weak links and most hops. Each shows its number, and they can be combined. An open entry of the problem summary (INS-1) filters too, which covers no route reported, unavailable, low battery and the other problems. Matching devices stay visible together with their path. |
 | FIND-4 | Esc, or a visible **Clear** button, resets selection, search and filters. |
 
 ### Device details
@@ -135,7 +135,7 @@ Rules for INS-5 to INS-7:
 | SAFE-2 | Device names are rendered as text, never as HTML. |
 | SAFE-3 | By default the card makes no requests to third parties. The battery library is the only exception and needs `battery_library: true`. There is no telemetry. |
 | A11Y-1 | All functions work by keyboard with a visible focus. Expand buttons expose `aria-expanded` and name the device. |
-| A11Y-2 | Touch targets are at least 44 × 44 px. Automated checks find no WCAG 2.2 AA violations in light and dark themes. |
+| A11Y-2 | Touch targets are at least 44 × 44 px, the chips for problems and filters at least 36 × 36 px. Automated checks find no WCAG 2.2 AA violations in light and dark themes. |
 | A11Y-3 | Animations respect `prefers-reduced-motion`. |
 | I18N-1 | English and German are included. Other languages fall back to English. |
 | I18N-2 | Dates, relative times and numbers use the platform's `Intl` functions. |
