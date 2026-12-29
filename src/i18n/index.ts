@@ -13,7 +13,11 @@ const DAY = 24 * HOUR;
 export interface Localizer {
   locale: string;
   t(key: Key, params?: Params): string;
-  plural(key: `problem_${ProblemKind}` | 'partial', count: number, params?: Params): string;
+  plural(
+    key: `problem_${ProblemKind}` | 'partial' | 'cause_behind' | 'cause_maybe',
+    count: number,
+    params?: Params,
+  ): string;
   list(items: string[]): string;
   number(value: number): string;
   percent(value: number): string;

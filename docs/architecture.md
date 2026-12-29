@@ -58,7 +58,7 @@ src/
     layout.ts           Node positions for Tree and Radial (pure)
     search.ts           Search, filters, paths (pure)
     insights.ts         Problems, changes, router impact, areas (pure)
-    diagnosis/          One file per rule for INS-5 to INS-7 (pure)
+    diagnosis.ts        Likely causes, INS-5 and INS-6 (pure)
     anonymise.ts        Export for bug reports (pure)
   sources/
     source.ts           Interface: attributes → NetworkMap

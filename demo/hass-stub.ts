@@ -145,6 +145,9 @@ const attributes = () => ({
   })),
 });
 
+/** The garden shed has lost power: its socket and the two sensors behind it. */
+const OFFLINE = [5, 15, 18];
+
 const states: Record<string, HassEntity> = {
   'input_button.zigbee_map_scan': { state: 'unknown', attributes: {} },
   'sensor.zigbee_network_map':
@@ -159,7 +162,10 @@ for (const d of HOME.filter((device) => device.type !== 'coordinator')) {
   const id = `device_${d.n}`;
   devices[id] = { id, identifiers: [['mqtt', `zigbee2mqtt_${ieee(d.n)}`]] };
   const add = (entity: string, state: string, attrs = {}, category: string | null = null) => {
-    states[entity] = { state, attributes: attrs };
+    states[entity] = {
+      state: OFFLINE.includes(d.n) ? 'unavailable' : state,
+      attributes: attrs,
+    };
     registry.push({
       entity_id: entity,
       device_id: id,

@@ -121,6 +121,16 @@ test('MAP-5 TREE-4: a router that does not answer is marked', async ({ page }) =
   await expect(card.locator('section')).toContainText('Kitchen climate sensor');
 });
 
+test('INS-6 INS-5: one entry names a dead router as the likely cause', async ({ page }) => {
+  await scanNow();
+  await ha.standIn('offline');
+  const card = await openCard(page, 'admin');
+  const entry = card.getByRole('button', { name: '1 device unavailable' });
+  await entry.click();
+  await expect(card.locator('.affected')).toContainText('Kitchen counter plug');
+  await expect(card.locator('.affected')).toContainText('the cause for 2 devices behind it');
+});
+
 test('ROW-5: tapping a device opens the more-info dialog of its main entity', async ({ page }) => {
   await scanNow();
   const card = await openCard(page, 'admin');

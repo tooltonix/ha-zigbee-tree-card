@@ -4,10 +4,12 @@ import { connect } from 'mqtt';
 import { HOME, networkMap } from '../test/fixtures/generate.ts';
 
 const BASE = 'zigbee2mqtt';
-/** `silent`: no answer. `failed`: a router does not answer the scan. */
-type Mode = 'normal' | 'silent' | 'failed';
+/** `silent`: no answer. `failed`: a router does not answer the scan. `offline`: it lost power. */
+type Mode = 'normal' | 'silent' | 'failed' | 'offline';
 
 const ROUTER = 'Kitchen counter plug';
+/** Unavailable in the mode `offline`: the router and two devices behind it. */
+const OFFLINE = [ROUTER, 'Kitchen thermostat', 'Kitchen climate sensor'];
 let mode: Mode = 'normal';
 
 const { nodes } = networkMap(HOME).data.value;
@@ -81,6 +83,9 @@ client.on('connect', () => {
 client.on('message', (topic, payload) => {
   if (topic === 'stand-in/mode') {
     mode = payload.toString() as Mode;
+    for (const name of OFFLINE) {
+      publish(`${BASE}/${name}/availability`, mode === 'offline' ? 'offline' : 'online');
+    }
     return;
   }
   const request = JSON.parse(payload.toString()) as { type?: string; routes?: boolean };

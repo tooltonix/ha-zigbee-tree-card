@@ -74,7 +74,7 @@ export class HomeAssistant {
   }
 
   /** Tells the Zigbee2MQTT stand-in how to behave. */
-  async standIn(mode: 'normal' | 'silent' | 'failed'): Promise<void> {
+  async standIn(mode: 'normal' | 'silent' | 'failed' | 'offline'): Promise<void> {
     await this.callService('mqtt', 'publish', { topic: 'stand-in/mode', payload: mode });
   }
 
