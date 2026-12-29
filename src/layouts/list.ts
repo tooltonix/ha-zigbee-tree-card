@@ -17,7 +17,7 @@ export interface ListContext {
   open(entityId: string): void;
 }
 
-/** Deeper levels are indented less, so that names stay readable on a phone. */
+/** Below this level the indent stops, so that names stay readable on a phone. A number replaces it. */
 const DEEP = 4;
 
 function batteryIcon(level: number | null): string {
@@ -58,6 +58,7 @@ function row(
   entry: TreeNode | null,
   children: boolean,
 ): TemplateResult {
+  const level = entry && entry.hops > DEEP ? entry.hops : null;
   const { i18n } = ctx;
   const data = ctx.data.get(node.id);
   const coordinator = node.type === 'coordinator';
@@ -71,14 +72,16 @@ function row(
         ? i18n.t('stale')
         : null;
   const lqi = quality(entry, data);
-  const level = linkLevel(lqi, ctx.thresholds);
+  const strength = linkLevel(lqi, ctx.thresholds);
   const bars = linkBars(lqi, ctx.thresholds);
   const battery = data?.battery ?? null;
   const open = !ctx.collapsed.has(node.id);
   const entityId = data?.mainEntity;
 
   const content = html`
-    <span class="icon"><ha-icon .icon=${deviceIcon(node, data)} aria-hidden="true"></ha-icon></span>
+    <span class="icon"><ha-icon .icon=${deviceIcon(node, data)} aria-hidden="true"></ha-icon>${
+      level === null ? nothing : html`<span class="level" aria-hidden="true">${level}</span>`
+    }</span>
     <span class="text">
       <span class="name">
         ${
@@ -89,7 +92,9 @@ function row(
         }<span class="label" title=${node.name}>${node.name}</span>
       </span>
       <span class="meta">
-        <span class="sr">${i18n.t(node.type)}. </span>
+        <span class="sr">${i18n.t(node.type)}. ${
+          level === null ? nothing : `${i18n.t('level', { level: String(level) })}. `
+        }</span>
         ${coordinator ? html`<span aria-hidden="true">${i18n.t('coordinator')}</span>` : nothing}
         ${
           battery === null
@@ -121,13 +126,13 @@ function row(
     ${
       coordinator
         ? nothing
-        : html`<span class="link ${level}">
+        : html`<span class="link ${strength}">
             <span class="sr">${i18n.t('link_quality')} </span>
             <span class="lqi">${lqi === null ? '–' : i18n.number(lqi)}</span>
             <span class="bars" aria-hidden="true">
               ${[1, 2, 3, 4].map((bar) => html`<i class=${bar <= bars ? 'on' : ''}></i>`)}
             </span>
-            <span class="sr">, ${i18n.t(`level_${level}`)}</span>
+            <span class="sr">, ${i18n.t(`level_${strength}`)}</span>
           </span>`
     }
   `;
@@ -216,7 +221,7 @@ export const listStyles = css`
     padding-left: var(--indent);
   }
   ul ul.deep {
-    --indent: 12px;
+    --indent: 0px;
   }
   li {
     position: relative;
@@ -247,6 +252,10 @@ export const listStyles = css`
     border-left: 2px solid var(--divider-color, #c7c7c7);
     pointer-events: none;
   }
+  ul ul.deep > li::before,
+  ul ul.deep > li::after {
+    display: none;
+  }
   li {
     --line: var(--divider-color, #c7c7c7);
   }
@@ -259,9 +268,10 @@ export const listStyles = css`
   li.poor {
     --line: var(--error-color, #db4437);
   }
+  /* Aligned to the top, so that the lines meet the icon if a name takes two lines. */
   .row {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     min-height: 48px;
   }
   button {
@@ -279,7 +289,7 @@ export const listStyles = css`
   }
   .chevron {
     flex: 0 0 44px;
-    height: 44px;
+    height: 48px;
     /* The target stays 44 px wide but reaches into the empty indent. */
     margin-left: -8px;
     display: flex;
@@ -290,9 +300,9 @@ export const listStyles = css`
   .main {
     flex: 1;
     min-width: 0;
-    min-height: 44px;
+    min-height: 48px;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 6px;
     text-align: left;
   }
@@ -300,8 +310,10 @@ export const listStyles = css`
     background: color-mix(in srgb, var(--primary-text-color, #212121) 6%, transparent);
   }
   .icon {
+    position: relative;
     flex: 0 0 32px;
     height: 32px;
+    margin-top: 8px;
     border-radius: 50%;
     display: flex;
     align-items: center;
@@ -309,7 +321,23 @@ export const listStyles = css`
     background: color-mix(in srgb, var(--primary-color, #03a9f4) 16%, transparent);
     --mdc-icon-size: 18px;
   }
+  .level {
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
+    min-width: 16px;
+    box-sizing: border-box;
+    padding: 0 3px;
+    border-radius: 8px;
+    font-size: 11px;
+    line-height: 16px;
+    text-align: center;
+    color: var(--primary-text-color, #212121);
+    background: var(--card-background-color, #fff);
+    border: 1px solid var(--divider-color, #c7c7c7);
+  }
   .text {
+    padding: 6px 0;
     flex: 1;
     min-width: 0;
     display: flex;
@@ -322,9 +350,12 @@ export const listStyles = css`
     line-height: 20px;
   }
   .label {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+    hyphens: auto;
   }
   .meta {
     display: flex;
@@ -367,6 +398,7 @@ export const listStyles = css`
   }
   .link {
     flex: 0 0 auto;
+    margin-top: 10px;
     min-width: 30px;
     margin-right: 4px;
     display: flex;

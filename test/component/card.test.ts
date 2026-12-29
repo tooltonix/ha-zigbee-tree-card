@@ -193,6 +193,43 @@ describe('card', () => {
     document.body.style.width = '';
   });
 
+  it('LAY-1 stays readable at 320 px with nine levels', async () => {
+    document.body.style.width = '320px';
+    const deep = map(NOW - 60_000);
+    const id = (n: number) => `0x${n + 10}`;
+    const name = (n: number) => `Greenhouse ventilation plug number ${n}`;
+    const routers = [1, 2, 3, 4, 5, 6, 7, 8];
+    deep.attributes.nodes = [
+      { id: id(0), name: 'Coordinator', type: 'Coordinator' },
+      ...routers.map((n) => ({ id: id(n), name: name(n), type: 'Router', last_seen: NOW })),
+      { id: '0x99', name: name(9), type: 'EndDevice', last_seen: NOW - 12 * 60_000 },
+    ];
+    deep.attributes.links = [
+      ...routers.map((n) => ({ source: id(n), target: id(n - 1), lqi: 170, relationship: 2 })),
+      { source: '0x99', target: id(8), lqi: 90, relationship: 1 },
+    ];
+    const { hass } = fakeHass();
+    hass.states[SENSOR] = deep;
+    const root = await mount(hass);
+    const rows = [...root.querySelectorAll('.row')];
+    expect(rows).toHaveLength(10);
+    for (const row of rows.slice(1)) {
+      const box = (selector: string) => row.querySelector(selector)?.getBoundingClientRect();
+      const link = box('.link')?.left ?? 0;
+      expect(box('.label')?.width).toBeGreaterThan(80);
+      for (const part of row.querySelectorAll('.label, .meta > span:not(.sr)')) {
+        expect(part.getBoundingClientRect().right).toBeLessThanOrEqual(link);
+      }
+    }
+    // Where the indent stops, a number tells the level.
+    expect(rows.map((row) => row.querySelector('.level')?.textContent ?? '')).toEqual([
+      ...['', '', '', '', ''],
+      ...['5', '6', '7', '8', '9'],
+    ]);
+    expect(rows[9]?.textContent).toContain('Level 9');
+    document.body.style.width = '';
+  });
+
   it('LAY-1 opens more-info for rows with an entity only', async () => {
     const root = await mount(fakeHass().hass);
     const opened = vi.fn();

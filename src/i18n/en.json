@@ -7,6 +7,7 @@
   "router": "Router",
   "end_device": "End device",
   "last_seen": "Last seen",
+  "level": "Level {level}",
   "battery": "Battery",
   "link_quality": "Link quality",
   "level_good": "good",
