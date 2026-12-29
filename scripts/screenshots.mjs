@@ -15,7 +15,8 @@ const browser = await chromium.launch({
 try {
   for (const theme of ['light', 'dark']) {
     const page = await browser.newPage({
-      viewport: { width: 390, height: 844 },
+      // As wide as the demo page: 560 px and 8 px of padding on each side.
+      viewport: { width: 576, height: 844 },
       deviceScaleFactor: 2,
       locale: 'en-GB',
       timezoneId: 'UTC',

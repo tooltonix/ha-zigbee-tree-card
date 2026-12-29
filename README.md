@@ -10,7 +10,7 @@ Your Zigbee mesh on a Home Assistant dashboard, as a compact list for the phone.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/list-dark.png">
-  <img src="docs/images/list-light.png" width="390" alt="The card on a phone: an indented list of routers and devices with last seen, battery level and link quality. One device without a reported route is listed below.">
+  <img src="docs/images/list-light.png" width="560" alt="The card: an indented list of routers and devices with last seen, battery level and link quality. One device without a reported route is listed below.">
 </picture>
 
 - Which router each device connects through. You can collapse and expand branches.
