@@ -153,7 +153,7 @@ test('FIND-1 FIND-3 FIND-4: search and filters narrow the tree', async ({ page }
     .toBe(true);
   await page.keyboard.press('Escape');
   await expect(card.locator('.row.match')).toHaveCount(0);
-  await card.getByRole('button', { name: 'Routers', exact: true }).click();
+  await card.getByRole('button', { name: '11 routers' }).click();
   await expect(card.locator('.selection')).toContainText('11 of 35 devices');
   await expect(card.getByTitle('Kitchen climate sensor')).toHaveCount(0);
   await card.getByRole('button', { name: 'Clear' }).click();

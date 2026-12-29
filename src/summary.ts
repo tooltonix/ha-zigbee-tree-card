@@ -48,16 +48,16 @@ export function renderSummary(ctx: SummaryContext, problems: Diagnosis[]): Templ
     </p>`;
   }
   return html`<div class="summary">
-    <div class="problems" role="group" aria-label=${i18n.t('problems')}>
+    <div class="chips problems" role="group" aria-label=${i18n.t('problems')}>
       ${problems.map(
         ({ kind, findings }) => html`<button
           type="button"
-          class="problem"
+          class="chip problem"
           data-focus="s:${kind}"
           aria-expanded=${kind === ctx.open ? 'true' : 'false'}
           @click=${() => ctx.toggle(kind)}
         >
-          ${i18n.plural(`problem_${kind}`, findings.length)}
+          <span>${i18n.plural(`problem_${kind}`, findings.length)}</span>
         </button>${kind === ctx.open ? affected(ctx, findings) : nothing}`,
       )}
     </div>
@@ -71,21 +71,27 @@ export const summaryStyles = css`
   .summary {
     margin: 0 8px 8px;
   }
-  .problems {
+  .chips {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px 8px;
+    column-gap: 6px;
   }
-  .problem {
-    min-height: 44px;
-    padding: 4px 12px;
-    border-radius: 12px;
+  /* The chip looks small, but the button around it is easier to hit. */
+  .chip {
+    min-width: 36px;
+    min-height: 36px;
     font-size: 13px;
     line-height: 18px;
-    text-align: left;
+  }
+  .chip span {
+    display: block;
+    padding: 4px 10px;
+    border-radius: 13px;
+  }
+  .problem span {
     background: color-mix(in srgb, var(--warning-color, #ffa600) 16%, transparent);
   }
-  .problem[aria-expanded='true'] {
+  .problem[aria-expanded='true'] span {
     box-shadow: inset 0 0 0 2px var(--warning-color, #ffa600);
   }
   /* A line of its own, directly below its entry. */

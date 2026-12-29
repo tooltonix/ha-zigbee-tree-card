@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildTree } from '../../src/model/build-tree';
 import { listDevices } from '../../src/model/insights';
 import { DEFAULT_THRESHOLDS } from '../../src/model/link-quality';
-import { applyFilters, type Filter, search, withPaths } from '../../src/model/search';
+import { applyFilters, countFilters, type Filter, search, withPaths } from '../../src/model/search';
 import type { NodeType } from '../../src/model/types';
 
 const node = (id: string, type: NodeType) => ({
@@ -66,6 +66,16 @@ describe('filters', () => {
     expect(pass('end_device')).toEqual(['Küche Sensor', 'Button']);
     expect(pass('weak')).toEqual(['Lamp', 'Küche Sensor']);
     expect(pass('far')).toEqual(['Küche Sensor']);
+  });
+
+  it('FIND-3: counts what each filter finds, and the most hops', () => {
+    expect(countFilters(devices, DEFAULT_THRESHOLDS)).toEqual({
+      router: 2,
+      end_device: 2,
+      weak: 2,
+      far: 2,
+    });
+    expect(countFilters([], DEFAULT_THRESHOLDS).far).toBe(0);
   });
 
   it('FIND-3: combines filters', () => {

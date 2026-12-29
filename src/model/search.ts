@@ -25,13 +25,28 @@ export function search(
     .map(({ node }) => node.id);
 }
 
+const mostHops = (devices: Device[]): number =>
+  Math.max(0, ...devices.map(({ entry }) => entry?.hops ?? 0));
+
+/** The number on each filter: how many devices it finds alone, or the most hops. */
+export function countFilters(devices: Device[], thresholds: Thresholds): Record<Filter, number> {
+  const count = (filter: Filter): number =>
+    applyFilters(devices, new Set([filter]), thresholds).length;
+  return {
+    router: count('router'),
+    end_device: count('end_device'),
+    weak: count('weak'),
+    far: mostHops(devices),
+  };
+}
+
 /** Devices that pass all filters. */
 export function applyFilters(
   devices: Device[],
   filters: ReadonlySet<Filter>,
   thresholds: Thresholds,
 ): string[] {
-  const far = Math.max(...devices.map(({ entry }) => entry?.hops ?? 0));
+  const far = mostHops(devices);
   const passes: Record<Filter, (device: Device) => boolean> = {
     router: ({ node }) => node.type === 'router',
     end_device: ({ node }) => node.type === 'end_device',
