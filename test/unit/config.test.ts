@@ -7,6 +7,7 @@ describe('configuration', () => {
       base_topic: 'zigbee2mqtt',
       show_scan: true,
       stale_after: 25,
+      battery_low: 20,
       thresholds: { good: 100, weak: 30 },
     });
   });
@@ -34,6 +35,7 @@ describe('configuration', () => {
     [{ base_topic: 5 }, 'text'],
     [{ show_scan: 'yes' }, 'true or false'],
     [{ stale_after: 0 }, 'greater than 0'],
+    [{ battery_low: -1 }, 'greater than 0'],
     [{ stale_after: '3' }, 'greater than 0'],
     [{ thresholds: 3 }, 'good'],
     [{ thresholds: { good: 20, weak: 30 } }, 'lower than'],

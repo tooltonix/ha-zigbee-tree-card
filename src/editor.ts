@@ -19,6 +19,7 @@ export function configForm(language: string) {
       entity('scan_button', 'input_button'),
       { name: 'base_topic', selector: { text: {} } },
       number('stale_after', 8760),
+      number('battery_low', 100),
       {
         type: 'expandable',
         name: 'thresholds',

@@ -1,3 +1,4 @@
+import type { ProblemKind } from '../model/insights';
 import de from './de.json';
 import en from './en.json';
 
@@ -12,7 +13,7 @@ const DAY = 24 * HOUR;
 export interface Localizer {
   locale: string;
   t(key: Key, params?: Params): string;
-  plural(key: 'unanswered' | 'partial', count: number, params?: Params): string;
+  plural(key: `problem_${ProblemKind}` | 'partial', count: number, params?: Params): string;
   list(items: string[]): string;
   number(value: number): string;
   percent(value: number): string;
