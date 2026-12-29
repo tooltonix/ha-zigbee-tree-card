@@ -1,0 +1,26 @@
+# Throwaway Home Assistant with a simulated Zigbee2MQTT. All data is gone after "down -v".
+name: zigbee-tree-card-e2e
+services:
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:${HA_VERSION:-2026.12}
+    ports: ["127.0.0.1:${E2E_PORT:-18123}:8123"]
+    volumes:
+      - data:/config
+      - ./config/configuration.yaml:/config/configuration.yaml:ro
+      - ../examples/network-map.yaml:/config/packages/zigbee_tree_card.yaml:ro
+      - ../dist:/config/www/card:ro
+    depends_on: [mosquitto]
+  mosquitto:
+    image: eclipse-mosquitto:2
+    volumes:
+      - ./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+  zigbee2mqtt:
+    image: node:22-alpine
+    init: true
+    working_dir: /card
+    command: node --disable-warning=ExperimentalWarning e2e/zigbee2mqtt.ts
+    volumes:
+      - ..:/card:ro
+    depends_on: [mosquitto]
+volumes:
+  data:
