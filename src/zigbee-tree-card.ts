@@ -18,7 +18,7 @@ import {
   type ProblemKind,
   pathTo,
 } from './model/insights';
-import { applyFilters, type Filter, search, withPaths } from './model/search';
+import { applyFilters, countFilters, type Filter, search, withPaths } from './model/search';
 import type { MeshTree, NetworkMap } from './model/types';
 import { Scan } from './scan';
 import { renderSearch, searchStyles } from './search-bar';
@@ -624,6 +624,7 @@ export class ZigbeeTreeCard extends LitElement {
                     matches: this.found.length,
                     current: selected ? this.found.indexOf(selected.id) + 1 : 0,
                     filters: this.filters,
+                    counts: countFilters(this.devices, this.config.thresholds),
                     search: (query) => this.setQuery(query),
                     next: () => this.nextMatch(),
                     toggle: (filter) => this.toggleFilter(filter),

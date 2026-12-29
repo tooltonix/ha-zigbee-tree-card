@@ -1,4 +1,5 @@
 import type { ProblemKind } from '../model/insights';
+import type { Filter } from '../model/search';
 import de from './de.json';
 import en from './en.json';
 
@@ -14,7 +15,7 @@ export interface Localizer {
   locale: string;
   t(key: Key, params?: Params): string;
   plural(
-    key: `problem_${ProblemKind}` | 'partial' | 'cause_behind' | 'cause_maybe',
+    key: `problem_${ProblemKind}` | `filter_${Filter}` | 'partial' | 'cause_behind' | 'cause_maybe',
     count: number,
     params?: Params,
   ): string;
