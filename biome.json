@@ -5,6 +5,7 @@
       "**",
       "!**/dist",
       "!**/coverage",
+      "!**/.release-please-manifest.json",
       "!**/.auth",
       "!**/test-results",
       "!**/playwright-report",
