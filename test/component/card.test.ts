@@ -275,7 +275,7 @@ describe('card', () => {
     expect(query<HTMLDialogElement>('dialog')?.open).toBe(true);
     for (const button of root.querySelectorAll('button, select, input')) {
       const box = button.getBoundingClientRect();
-      const least = button.classList.contains('chip') ? 36 : 44;
+      const least = button.closest('.chip') ? 36 : 44;
       expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(least);
     }
     expect(card.scrollWidth).toBeLessThanOrEqual(320);
@@ -506,7 +506,15 @@ describe('card', () => {
     };
     expect(await choose('area', 'Hall')).toEqual(['All areas', 'Hall (1)', 'No area (2)']);
     expect(labels()).toEqual(['Coordinator', 'Plug']);
-    expect(await choose('kind', '')).toEqual(['All kinds', 'Plugs and switches (1)', 'Other (2)']);
+    // The chip shows the choice.
+    const chips = () =>
+      [...(card.shadowRoot?.querySelectorAll('.dropdown b') ?? [])].map((b) => b.textContent);
+    expect(chips()).toEqual(['Hall', 'Device types']);
+    expect(await choose('kind', '')).toEqual([
+      'All device types',
+      'Plugs and switches (1)',
+      'Other (2)',
+    ]);
     expect(content()).toContain('No device passes these filters');
     await choose('area', '*');
     expect(labels()).toEqual(['Coordinator', 'Plug', EVIL, 'Lost']);
