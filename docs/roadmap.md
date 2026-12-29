@@ -27,8 +27,9 @@ Each version is usable on its own. Version 1.0 covers the [reference card](compa
 ## 0.2 – Find and explain problems
 
 - [x] Mark a router whose answer contains duplicates as incomplete: it explains devices under **No route reported**
-- [ ] Search, filters, path highlighting
-- [ ] Device details
+- [ ] Search and filters
+- [x] Path highlighting
+- [x] Device details, with the last known battery level
 - [x] Problem summary
 - [x] Diagnosis in plain language
 - [x] Failed router as the likely cause
@@ -41,7 +42,7 @@ Each version is usable on its own. Version 1.0 covers the [reference card](compa
 ## 0.4 – ZHA and batteries
 
 - [ ] ZHA source with real routes, network switch
-- [ ] Battery types, last known battery level
+- [ ] Battery types
 
 ## 0.5 – Insights
 

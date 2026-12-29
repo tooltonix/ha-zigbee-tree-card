@@ -22,7 +22,7 @@ Your Zigbee mesh on a Home Assistant dashboard, as a compact list for the phone.
 - Routers that did not answer the scan, or only in part.
 - Devices without a usable link, under **No route reported**.
 
-Tap a device to open the Home Assistant details dialog of one of its entities. The card is available in English and German.
+Tap a device to see its path to the coordinator, its area, model and values, and the likely cause of a problem. From there you can open its entity or, as an administrator, its device page. The card is available in English and German.
 
 The card never controls, pairs, renames or removes devices.
 

@@ -79,7 +79,7 @@ Version 1.0 covers everything the most complete existing card offers and adds wh
 | ID | Requirement |
 |---|---|
 | FIND-1 | Search by name, area, model and battery type. It shows the number of matches, scrolls to the first and moves to the next with Enter. |
-| FIND-2 | Selecting a device highlights its path to the coordinator and fades the rest. |
+| FIND-2 | Selecting a device highlights its path to the coordinator and fades the rest. The text of faded rows stays readable. |
 | FIND-3 | Filters: routers, end devices, most hops, weak links, no route reported, unavailable, low battery. Matching devices stay visible together with their path. |
 | FIND-4 | Esc, or a visible **Clear** button, resets selection, search and filters. |
 
@@ -89,7 +89,7 @@ Version 1.0 covers everything the most complete existing card offers and adds wh
 |---|---|
 | DET-1 | Details show model, area, hops, link quality, battery, last seen and parent, with buttons for the device page, more-info and collapsing the branch. On phones they open as a bottom sheet. |
 | DET-2 | Battery type (for example `2× AA`) comes from Battery Notes entities if that integration is installed. Downloading its public library instead is possible but off by default (SAFE-3). |
-| DET-3 | An unavailable device shows its last known battery level with its age, taken from Home Assistant's history. |
+| DET-3 | The details of an unavailable device show its last known battery level with its age, taken from Home Assistant's history (ten days by default). |
 
 ### Insights
 

@@ -1,18 +1,27 @@
 import { css, html, LitElement, nothing, type PropertyValues } from 'lit';
 import { type CardConfig, DEFAULT_SCAN_BUTTON, DEFAULT_SENSOR, parseConfig } from './config';
+import { detailsStyles, renderDetails } from './details';
 import { configForm } from './editor';
-import { type DeviceData, readDeviceData, zigbeeEntries } from './ha/device-data';
+import { type LastBattery, loadLastBattery } from './ha/battery-history';
+import { type DeviceData, readDeviceData, readDeviceInfo, zigbeeEntries } from './ha/device-data';
 import type { HomeAssistant, RegistryEntry, Unsubscribe } from './ha/types';
 import { type Localizer, localizer } from './i18n';
 import { listStyles, renderList } from './layouts/list';
 import { buildTree } from './model/build-tree';
-import { diagnose } from './model/diagnosis';
-import { findProblems, listDevices, type ProblemKind, pathTo } from './model/insights';
+import { type Diagnosis, diagnose } from './model/diagnosis';
+import {
+  describeDevice,
+  findEntry,
+  findProblems,
+  listDevices,
+  type ProblemKind,
+  pathTo,
+} from './model/insights';
 import type { MeshTree, NetworkMap } from './model/types';
 import { Scan } from './scan';
 import { LiveSource, loadCachedMap, requestScan } from './sources/z2m-live';
 import { parseMapSensor } from './sources/zigbee2mqtt';
-import { renderSummary, summaryStyles } from './summary';
+import { explain, renderSummary, summaryStyles } from './summary';
 
 type Mode = 'sensor' | 'live' | 'none';
 
@@ -32,7 +41,9 @@ export class ZigbeeTreeCard extends LitElement {
   private data = new Map<string, DeviceData>();
   private readonly collapsed = new Set<string>();
   private openProblem: ProblemKind | null = null;
-  private found: string | null = null;
+  private selected: string | null = null;
+  private detailsOpen = false;
+  private lastBattery: LastBattery | null = null;
   private readonly scan = new Scan(() => this.changed());
 
   private registry: RegistryEntry[] = [];
@@ -133,6 +144,7 @@ export class ZigbeeTreeCard extends LitElement {
     if (!before || !after) return true;
     return (
       before.devices !== after.devices ||
+      before.areas !== after.areas ||
       before.connection !== after.connection ||
       before.connected !== after.connected ||
       before.language !== after.language ||
@@ -222,6 +234,8 @@ export class ZigbeeTreeCard extends LitElement {
   }
 
   protected override updated(): void {
+    const dialog = this.shadowRoot?.querySelector('dialog');
+    if (this.detailsOpen && dialog && !dialog.open) dialog.showModal();
     if (!this.focused || this.shadowRoot?.activeElement) return;
     // Reordering a list can drop the focus.
     const target = [...(this.shadowRoot?.querySelectorAll<HTMLElement>('[data-focus]') ?? [])].find(
@@ -266,19 +280,65 @@ export class ZigbeeTreeCard extends LitElement {
 
   private toggleProblem(kind: ProblemKind): void {
     this.openProblem = this.openProblem === kind ? null : kind;
-    this.found = null;
+    this.selected = null;
     this.changed();
   }
 
   private async showDevice(id: string): Promise<void> {
     if (!this.tree) return;
     for (const parent of pathTo(this.tree, id)) this.collapsed.delete(parent);
-    this.found = id;
+    this.selected = id;
     this.changed();
     await this.updateComplete;
     const row = this.shadowRoot?.querySelector<HTMLElement>(`[data-focus="m:${CSS.escape(id)}"]`);
     row?.focus({ preventScroll: true });
     row?.scrollIntoView({ block: 'center' });
+  }
+
+  private openDetails(id: string): void {
+    this.selected = id;
+    this.detailsOpen = true;
+    this.lastBattery = null;
+    this.changed();
+    const data = this.data.get(id);
+    if (!this.hass || !data?.unavailable || !data.batteryEntity) return;
+    loadLastBattery(this.hass.callWS.bind(this.hass), data.batteryEntity, Date.now()).then(
+      (level) => {
+        if (this.selected !== id) return;
+        this.lastBattery = level;
+        this.changed();
+      },
+      () => {
+        // Without history, the details show no last level.
+      },
+    );
+  }
+
+  private closeDetails(): void {
+    this.detailsOpen = false;
+    this.changed();
+  }
+
+  /** Dialogs of Home Assistant would open behind this one, so it closes first. */
+  private leaveDetails(next: () => void): void {
+    this.shadowRoot?.querySelector('dialog')?.close();
+    next();
+  }
+
+  private clear(): void {
+    this.selected = null;
+    this.changed();
+  }
+
+  private openDevicePage(deviceId: string): void {
+    history.pushState(null, '', `/config/devices/device/${deviceId}`);
+    window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } }));
+  }
+
+  private onKey(event: KeyboardEvent): void {
+    if (event.key !== 'Escape' || this.detailsOpen || this.selected === null) return;
+    event.stopPropagation();
+    this.clear();
   }
 
   private openEntity(entityId: string): void {
@@ -311,6 +371,39 @@ export class ZigbeeTreeCard extends LitElement {
     </div>`;
   }
 
+  private details(tree: MeshTree, now: number, problems: Diagnosis[]) {
+    const { i18n, map, selected } = this;
+    const node = map?.nodes.find(({ id }) => id === selected);
+    if (!this.detailsOpen || !node) return nothing;
+    const data = this.data.get(node.id);
+    const entry = findEntry(tree, node.id);
+    const parentId = pathTo(tree, node.id).at(-1);
+    const info = this.hass && readDeviceInfo(this.hass.devices, this.hass.areas).get(node.id);
+    const entity = data?.mainEntity;
+    return renderDetails({
+      i18n,
+      now,
+      thresholds: this.config.thresholds,
+      device: describeDevice(node, entry, data, { now, staleAfter: this.config.stale_after }),
+      info,
+      parent: map?.nodes.find(({ id }) => id === parentId)?.name ?? null,
+      causes: problems.flatMap(({ findings, covered }) =>
+        [...findings, ...covered]
+          .filter(({ device }) => device.node.id === node.id)
+          .flatMap(({ causes }) => causes.map((cause) => explain(i18n, cause))),
+      ),
+      lastBattery: this.lastBattery,
+      collapsed: entry && entry.children.length > 0 ? this.collapsed.has(node.id) : null,
+      close: () => this.leaveDetails(() => {}),
+      toggle: () => this.leaveDetails(() => this.toggle(node.id)),
+      moreInfo: entity ? () => this.leaveDetails(() => this.openEntity(entity)) : null,
+      devicePage:
+        info && this.hass?.user?.is_admin
+          ? () => this.leaveDetails(() => this.openDevicePage(info.deviceId))
+          : null,
+    });
+  }
+
   protected override render() {
     if (!this.hass) return nothing;
     const { i18n, map, tree } = this;
@@ -319,9 +412,11 @@ export class ZigbeeTreeCard extends LitElement {
     const status = this.scan.status;
     const scanning = status === 'scanning';
     const scannedAt = map?.scannedAt ?? null;
+    const problems = tree ? this.diagnosis(tree, now) : [];
+    const selected = map?.nodes.find(({ id }) => id === this.selected);
     const empty = !map || map.nodes.length === 0;
 
-    return html`<ha-card>
+    return html`<ha-card @keydown=${(event: KeyboardEvent) => this.onKey(event)}>
       <header>
         <div class="heading">
           <h2>${this.config.title ?? t('title')}</h2>
@@ -373,7 +468,7 @@ export class ZigbeeTreeCard extends LitElement {
                 toggle: (kind) => this.toggleProblem(kind),
                 show: (id) => void this.showDevice(id),
               },
-              this.diagnosis(tree, now),
+              problems,
             )}
             ${renderList(
               {
@@ -383,9 +478,10 @@ export class ZigbeeTreeCard extends LitElement {
                 thresholds: this.config.thresholds,
                 data: this.data,
                 collapsed: this.collapsed,
-                found: this.found,
+                selected: selected?.id ?? null,
+                path: selected ? new Set([...pathTo(tree, selected.id), selected.id]) : null,
                 toggle: (id) => this.toggle(id),
-                open: (entityId) => this.openEntity(entityId),
+                open: (id) => this.openDetails(id),
               },
               tree,
             )}
@@ -393,7 +489,25 @@ export class ZigbeeTreeCard extends LitElement {
               map.nodes.some((node) => node.type === 'router')
                 ? this.message('info', t('estimated'))
                 : nothing
-            }`
+            }
+            ${
+              selected
+                ? html`<div class="selection">
+                    <span>${t('path_of', { name: selected.name })}</span>
+                    <button type="button" data-focus="clear" @click=${() => this.clear()}>
+                      ${t('clear')}
+                    </button>
+                  </div>`
+                : nothing
+            }
+            <dialog
+              aria-labelledby="details-title"
+              @close=${() => this.closeDetails()}
+              @click=${(event: MouseEvent) => {
+                // A click on the backdrop hits the dialog itself.
+                if (event.target === event.currentTarget) this.leaveDetails(() => {});
+              }}
+            >${this.details(tree, now, problems)}</dialog>`
       }
     </ha-card>`;
   }
@@ -401,6 +515,7 @@ export class ZigbeeTreeCard extends LitElement {
   static override styles = [
     listStyles,
     summaryStyles,
+    detailsStyles,
     css`
       :host {
         display: block;
@@ -408,7 +523,8 @@ export class ZigbeeTreeCard extends LitElement {
       ha-card {
         display: block;
         padding: 8px;
-        overflow: hidden;
+        /* Not hidden: that would keep the selection bar from sticking. */
+        overflow: clip;
         color: var(--primary-text-color, #212121);
       }
       header {
@@ -471,6 +587,31 @@ export class ZigbeeTreeCard extends LitElement {
       }
       .warn ha-icon {
         color: var(--warning-color, #ffa600);
+      }
+      .selection {
+        position: sticky;
+        bottom: 8px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 8px;
+        padding: 0 0 0 12px;
+        border-radius: 12px;
+        border: 1px solid var(--divider-color, #c7c7c7);
+        background: var(--card-background-color, #fff);
+        font-size: 13px;
+        line-height: 18px;
+      }
+      .selection span {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .selection button {
+        min-width: 44px;
+        min-height: 44px;
+        padding: 0 12px;
+        font-weight: 500;
       }
       .empty {
         padding: 8px;

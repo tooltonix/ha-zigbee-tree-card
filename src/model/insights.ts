@@ -121,6 +121,10 @@ export function findProblems(devices: Device[], limits: Limits): Problem[] {
   });
 }
 
+/** The place of a device in the tree. */
+export const findEntry = (tree: MeshTree, id: string): TreeNode | null =>
+  (tree.root && flatten(tree.root).find((entry) => entry.node.id === id)) ?? null;
+
 /** IDs from the coordinator down to a device, without the device itself. */
 export function pathTo(tree: MeshTree, id: string): string[] {
   const search = (entry: TreeNode): string[] | null => {

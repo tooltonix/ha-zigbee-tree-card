@@ -131,13 +131,13 @@ describe('card', () => {
     expect(root.querySelector('.affected p')?.textContent).toContain('Check the power supply');
     target.click();
     await settle();
-    const row = root.querySelector('.row.found') as HTMLElement;
+    const row = root.querySelector('.row.selected') as HTMLElement;
     expect(row.textContent).toContain(EVIL);
     expect(row.contains(root.activeElement)).toBe(true);
     entry('not seen').click();
     await settle();
     expect(root.querySelector('.affected')).toBeNull();
-    expect(root.querySelector('.found')).toBeNull();
+    expect(root.querySelector('.selected')).toBeNull();
   });
 
   it('INS-1 says so if there are no problems', async () => {
@@ -268,6 +268,9 @@ describe('card', () => {
     query('.problem')?.click();
     await settle();
     expect(query('.affected button')).not.toBeNull();
+    query('button.main')?.click();
+    await settle();
+    expect(query<HTMLDialogElement>('dialog')?.open).toBe(true);
     for (const button of root.querySelectorAll('button')) {
       const box = button.getBoundingClientRect();
       expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
@@ -313,13 +316,111 @@ describe('card', () => {
     document.body.style.width = '';
   });
 
-  it('LAY-1 opens more-info for rows with an entity only', async () => {
-    const root = await mount(fakeHass().hass);
+  const openDetails = async (id: string): Promise<HTMLDialogElement> => {
+    query(`[data-focus="m:${id}"]`)?.click();
+    await settle();
+    return query('dialog') as HTMLDialogElement;
+  };
+  const action = (dialog: HTMLElement, text: string): HTMLButtonElement | undefined =>
+    [...dialog.querySelectorAll('button')].find((button) => button.textContent?.includes(text));
+
+  it('ROW-5 DET-1 shows the details of a device and leads to its entity', async () => {
+    const { hass } = fakeHass({ areas: { hall: { name: 'Hall' } } });
+    hass.devices.d1 = {
+      id: 'd1',
+      identifiers: [['mqtt', 'zigbee2mqtt_0x01']],
+      manufacturer: 'Acme',
+      model: 'Plug',
+      area_id: 'hall',
+    };
+    await mount(hass);
+    const dialog = await openDetails('0x01');
+    expect(dialog.open).toBe(true);
+    const text = dialog.textContent?.replace(/\s+/g, ' ');
+    for (const part of ['Hall', 'Acme Plug', 'Coordinator', '200 (good)', 'probably busy']) {
+      expect(text).toContain(part);
+    }
+    // Only administrators can open the device page.
+    expect(action(dialog, 'Device page')).toBeUndefined();
     const opened = vi.fn();
     card.addEventListener('hass-more-info', (event) => opened((event as CustomEvent).detail));
-    expect(root.querySelectorAll('button.main')).toHaveLength(1);
-    (root.querySelector('button.main') as HTMLButtonElement).click();
+    action(dialog, 'More info')?.click();
+    await settle();
     expect(opened).toHaveBeenCalledWith({ entityId: 'switch.plug' });
+    expect(dialog.open).toBe(false);
+  });
+
+  it('DET-1 opens the device page and collapses the branch', async () => {
+    await mount(fakeHass({ user: { is_admin: true } }).hass);
+    const before = location.href;
+    const changed = vi.fn();
+    window.addEventListener('location-changed', changed, { once: true });
+    action(await openDetails('0x01'), 'Device page')?.click();
+    const path = location.pathname;
+    history.replaceState(null, '', before);
+    expect(path).toBe('/config/devices/device/d1');
+    expect(changed).toHaveBeenCalled();
+    await settle();
+    action(await openDetails('0x01'), 'Collapse branch')?.click();
+    await settle();
+    expect(query('[data-focus="m:0x02"]')).toBeNull();
+  });
+
+  it('DET-1 shows devices without a route or an entity', async () => {
+    await mount(fakeHass().hass);
+    const dialog = await openDetails('0x03');
+    expect(dialog.textContent).toContain('No route reported');
+    expect(action(dialog, 'More info')).toBeUndefined();
+    expect(action(dialog, 'branch')).toBeUndefined();
+  });
+
+  it('DET-3 shows the last battery level of an unavailable device', async () => {
+    const entity = {
+      entity_id: 'sensor.battery',
+      device_id: 'd1',
+      unique_id: 'b',
+      disabled_by: null,
+      hidden_by: null,
+      entity_category: null,
+    };
+    const states = [
+      { s: '8', lu: 1 },
+      { s: 'unavailable', lu: NOW / 1000 - 3 * 86_400 },
+    ];
+    const { hass } = fakeHass({
+      callWS: async <T>({ type }: { type: string }) =>
+        (type.startsWith('history/') ? { 'sensor.battery': states } : [entity]) as T,
+    });
+    hass.states['sensor.battery'] = {
+      state: 'unavailable',
+      attributes: { device_class: 'battery', unit_of_measurement: '%' },
+    };
+    await mount(hass);
+    expect((await openDetails('0x01')).textContent).toMatch(/last 8%, 3 days ago/);
+  });
+
+  it('FIND-2 highlights the path until Esc or Clear', async () => {
+    const root = await mount(fakeHass().hass);
+    const names = (selector: string) =>
+      [...root.querySelectorAll(`${selector} .label`)].map((label) => label.textContent);
+    const select = async (id: string) => {
+      const dialog = await openDetails(id);
+      dialog.close();
+      // The event arrives after a real task, which fake timers do not cover.
+      await vi.waitFor(() => expect(dialog.childElementCount).toBe(0));
+    };
+    await select('0x02');
+    expect(names('.row.path')).toEqual(['Coordinator', 'Plug', EVIL]);
+    expect(names('.row.selected')).toEqual([EVIL]);
+    expect(names('.row.faded')).toEqual(['Lost']);
+    query('h2')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await settle();
+    expect(names('.row.path')).toEqual([]);
+    await select('0x03');
+    expect(names('.row.path')).toEqual(['Lost']);
+    query('[data-focus="clear"]')?.click();
+    await settle();
+    expect(names('.row.faded')).toEqual([]);
   });
 
   it('PERF-1 does not re-render on unrelated state changes', async () => {

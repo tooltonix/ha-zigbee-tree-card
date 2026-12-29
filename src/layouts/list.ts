@@ -14,10 +14,12 @@ export interface ListContext {
   thresholds: Thresholds;
   data: ReadonlyMap<string, DeviceData>;
   collapsed: ReadonlySet<string>;
-  /** The device that the user was led to. */
-  found: string | null;
+  selected: string | null;
+  /** The selected device and its way to the coordinator. Null: nothing is selected. */
+  path: ReadonlySet<string> | null;
   toggle(id: string): void;
-  open(entityId: string): void;
+  /** Selects a device and opens its details. */
+  open(id: string): void;
 }
 
 /** Below this level the indent stops, so that names stay readable on a phone. A number replaces it. */
@@ -72,7 +74,7 @@ function row(
   const strength = linkLevel(lqi, ctx.thresholds);
   const bars = linkBars(lqi, ctx.thresholds);
   const open = !ctx.collapsed.has(node.id);
-  const entityId = data?.mainEntity;
+  const place = ctx.path === null ? '' : ctx.path.has(node.id) ? 'path' : 'faded';
 
   const content = html`
     <span class="icon"><ha-icon .icon=${deviceIcon(node, data)} aria-hidden="true"></ha-icon>${
@@ -138,7 +140,7 @@ function row(
     }
   `;
 
-  return html`<div class="row ${warning ? 'dim' : ''} ${children ? 'parent' : ''} ${ctx.found === node.id ? 'found' : ''}">
+  return html`<div class="row ${warning ? 'dim' : ''} ${children ? 'parent' : ''} ${place} ${ctx.selected === node.id ? 'selected' : ''}">
     ${
       children
         ? html`<button
@@ -156,18 +158,15 @@ function row(
           </button>`
         : html`<span class="chevron"></span>`
     }
-    ${
-      entityId
-        ? html`<button
-            type="button"
-            class="main"
-            data-focus="m:${node.id}"
-            @click=${() => ctx.open(entityId)}
-          >
-            ${content}
-          </button>`
-        : html`<div class="main" tabindex="-1" data-focus="m:${node.id}">${content}</div>`
-    }
+    <button
+      type="button"
+      class="main"
+      data-focus="m:${node.id}"
+      aria-haspopup="dialog"
+      @click=${() => ctx.open(node.id)}
+    >
+      ${content}
+    </button>
   </div>`;
 }
 
@@ -301,12 +300,12 @@ export const listStyles = css`
     cursor: pointer;
     border-radius: 8px;
   }
-  .row.found {
+  .row.path {
     border-radius: 8px;
-    background: color-mix(in srgb, var(--primary-color, #03a9f4) 16%, transparent);
+    background: color-mix(in srgb, var(--primary-color, #03a9f4) 8%, transparent);
   }
-  .main:focus {
-    outline: none;
+  .row.selected {
+    background: color-mix(in srgb, var(--primary-color, #03a9f4) 20%, transparent);
   }
   button:focus-visible {
     outline: 2px solid var(--primary-color, #03a9f4);
@@ -414,9 +413,13 @@ export const listStyles = css`
     color: var(--warning-color, #ffa600);
     --mdc-icon-size: 16px;
   }
+  /* The text stays readable. */
+  .faded .label,
   .dim .label {
     color: var(--secondary-text-color, #5f6368);
   }
+  .faded .icon,
+  .faded .bars,
   .dim .icon,
   .dim .bars {
     opacity: 0.45;

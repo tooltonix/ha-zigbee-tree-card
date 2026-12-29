@@ -8,6 +8,9 @@ export interface HassEntity {
 export interface HassDevice {
   id: string;
   identifiers: [string, string][];
+  manufacturer?: string | null;
+  model?: string | null;
+  area_id?: string | null;
 }
 
 /** An entry of `config/entity_registry/list`. */
@@ -33,11 +36,12 @@ export interface HassConnection {
 export interface HomeAssistant {
   states: Record<string, HassEntity | undefined>;
   devices: Record<string, HassDevice>;
+  areas?: Record<string, { name: string } | undefined>;
   user?: { is_admin: boolean };
   connected?: boolean;
   language?: string;
   locale?: { language: string; time_format?: string };
   connection: HassConnection;
-  callWS<T>(message: { type: string }): Promise<T>;
+  callWS<T>(message: { type: string; [key: string]: unknown }): Promise<T>;
   callService(domain: string, service: string, data?: Record<string, unknown>): Promise<unknown>;
 }
