@@ -5,11 +5,11 @@ Each version is usable on its own. Version 1.0 covers the [reference card](compa
 ## Milestone 0 – Prove the risky parts
 
 - [ ] Run the draft sensor against a real Zigbee2MQTT response
-- [ ] Check which registry data a non-admin user receives
-- [ ] Check that a non-admin user can call `mqtt.publish`
-- [ ] Confirm unit and identification of link quality and last seen
+- [x] Check which registry data a non-admin user receives: devices and entities in full
+- [x] Check that a non-admin user can call `mqtt.publish`: no, a button and an automation work instead
+- [x] Confirm identification of link quality and last seen: by `unique_id`
 - [ ] Fix the link cost table using real maps
-- [ ] Update the spec and ADRs with the results
+- [x] Update the spec and ADRs with the results so far
 
 ## 0.1 – List
 
