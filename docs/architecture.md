@@ -114,8 +114,8 @@ Names and entity IDs are translated and editable, so they are not used for match
 |---|---|
 | Device | Device registry identifier `["mqtt", "zigbee2mqtt_<ieee address>"]` |
 | Battery | `device_class: battery` with unit `%` |
-| Link quality | Entity registry `unique_id` ends with `_linkquality_zigbee2mqtt`; fallback: LQI from the map |
-| Last seen | Entity registry `unique_id` ends with `_last_seen_zigbee2mqtt`; fallback: `last_seen` from the map |
+| Link quality | Entity registry `unique_id` is `<ieee address>_linkquality_<base topic>`; fallback: LQI from the map |
+| Last seen | Entity registry `unique_id` is `<ieee address>_last_seen_<base topic>`; fallback: `last_seen` from the map |
 | Area, model | Device registry |
 | Battery type | Battery Notes entity on the same device; optional library |
 | Kind of device | Domain and device class of its entities, first match: climate, lock, cover, fan, light, smoke, moisture, motion, window, door, switch or power, temperature or humidity. Diagnostic and configuration entities are skipped. |
