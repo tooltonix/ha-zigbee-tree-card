@@ -137,7 +137,7 @@ All users, including read-only ones, can read the device and entity registries.
 | Unit and component tests | Vitest, component tests in a real browser |
 | End-to-end tests | Playwright, axe for accessibility |
 | Lint and format | Biome |
-| Dependencies | npm lockfile, Renovate |
+| Dependencies | npm lockfile, Dependabot |
 | CI | GitHub Actions, pinned by commit hash, minimal permissions |
 
 Exact versions are pinned in `package-lock.json` when the project is set up.
