@@ -6,7 +6,8 @@ import type { HomeAssistant, RegistryEntry, Unsubscribe } from './ha/types';
 import { type Localizer, localizer } from './i18n';
 import { listStyles, renderList } from './layouts/list';
 import { buildTree } from './model/build-tree';
-import { findProblems, type ProblemKind, pathTo } from './model/insights';
+import { diagnose } from './model/diagnosis';
+import { findProblems, listDevices, type ProblemKind, pathTo } from './model/insights';
 import type { MeshTree, NetworkMap } from './model/types';
 import { Scan } from './scan';
 import { LiveSource, loadCachedMap, requestScan } from './sources/z2m-live';
@@ -256,6 +257,13 @@ export class ZigbeeTreeCard extends LitElement {
     this.changed();
   }
 
+  private diagnosis(tree: MeshTree, now: number) {
+    const { stale_after: staleAfter, battery_low: batteryLow, thresholds } = this.config;
+    const limits = { now, staleAfter, batteryLow, thresholds };
+    const devices = listDevices(tree, this.data, limits);
+    return diagnose(tree, devices, findProblems(devices, limits), batteryLow);
+  }
+
   private toggleProblem(kind: ProblemKind): void {
     this.openProblem = this.openProblem === kind ? null : kind;
     this.found = null;
@@ -365,12 +373,7 @@ export class ZigbeeTreeCard extends LitElement {
                 toggle: (kind) => this.toggleProblem(kind),
                 show: (id) => void this.showDevice(id),
               },
-              findProblems(tree, this.data, {
-                now,
-                staleAfter: this.config.stale_after,
-                batteryLow: this.config.battery_low,
-                thresholds: this.config.thresholds,
-              }),
+              this.diagnosis(tree, now),
             )}
             ${renderList(
               {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildTree } from '../../src/model/build-tree';
-import { type DeviceState, findProblems } from '../../src/model/insights';
+import { type DeviceState, findProblems, listDevices } from '../../src/model/insights';
 import { DEFAULT_THRESHOLDS } from '../../src/model/link-quality';
 import type { MeshNode, NodeType } from '../../src/model/types';
 
@@ -17,6 +17,7 @@ const node = (id: string, type: NodeType, more: Partial<MeshNode> = {}): MeshNod
 });
 const state = (more: Partial<DeviceState>): DeviceState => ({
   battery: null,
+  hasBattery: false,
   lqi: null,
   lastSeen: null,
   unavailable: false,
@@ -42,7 +43,8 @@ function problems(
     ],
   });
   const limits = { now: NOW, staleAfter: 25, batteryLow: 20, thresholds: DEFAULT_THRESHOLDS };
-  return findProblems(tree, new Map(Object.entries(data)), limits).map(({ kind, items }) => [
+  const devices = listDevices(tree, new Map(Object.entries(data)), limits);
+  return findProblems(devices, limits).map(({ kind, items }) => [
     kind,
     items.map((item) => item.node.id),
   ]);

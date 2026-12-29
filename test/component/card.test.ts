@@ -127,6 +127,8 @@ describe('card', () => {
     expect(entry('not seen').getAttribute('aria-expanded')).toBe('true');
     const target = root.querySelector('.affected button') as HTMLButtonElement;
     expect(target.textContent).toContain(EVIL);
+    // INS-5: a likely cause and a next step
+    expect(root.querySelector('.affected p')?.textContent).toContain('Check the power supply');
     target.click();
     await settle();
     const row = root.querySelector('.row.found') as HTMLElement;

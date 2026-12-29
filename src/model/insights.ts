@@ -3,6 +3,8 @@ import type { MeshNode, MeshTree, TreeNode } from './types';
 
 /** The live values of a device that matter here. */
 export interface DeviceState {
+  /** The device reports a battery level, even if it is unknown right now. */
+  hasBattery: boolean;
   battery: number | null;
   lqi: number | null;
   /** Milliseconds since the epoch. */
@@ -40,6 +42,7 @@ export interface Device {
   lqi: number | null;
   lastSeen: number | null;
   battery: number | null;
+  hasBattery: boolean;
   unavailable: boolean;
   stale: boolean;
 }
@@ -62,6 +65,7 @@ export function describeDevice(
     lqi: state?.lqi ?? entry?.lqi ?? null,
     lastSeen,
     battery: state?.battery ?? null,
+    hasBattery: state?.hasBattery ?? false,
     unavailable: state?.unavailable ?? false,
     stale: lastSeen !== null && now - lastSeen > staleAfter * 3_600_000,
   };
@@ -83,12 +87,12 @@ function kindsOf(device: Device, { batteryLow, thresholds }: Limits): ProblemKin
   return kinds;
 }
 
-/** All problems, grouped by kind. A device can have several, but silence is counted once. */
-export function findProblems(
+/** Every device except the coordinator, in the order of the tree. */
+export function listDevices(
   tree: MeshTree,
   data: ReadonlyMap<string, DeviceState>,
   limits: Limits,
-): Problem[] {
+): Device[] {
   const places: [MeshNode, TreeNode | null][] = [
     ...(tree.root ? flatten(tree.root) : []).map((entry): [MeshNode, TreeNode] => [
       entry.node,
@@ -96,10 +100,15 @@ export function findProblems(
     ]),
     ...tree.unrouted.map((node): [MeshNode, null] => [node, null]),
   ];
+  return places
+    .filter(([node]) => node.type !== 'coordinator')
+    .map(([node, entry]) => describeDevice(node, entry, data.get(node.id), limits));
+}
+
+/** All problems, grouped by kind. A device can have several, but silence is counted once. */
+export function findProblems(devices: Device[], limits: Limits): Problem[] {
   const found = new Map<ProblemKind, Device[]>();
-  for (const [node, entry] of places) {
-    if (node.type === 'coordinator') continue;
-    const device = describeDevice(node, entry, data.get(node.id), limits);
+  for (const device of devices) {
     for (const kind of kindsOf(device, limits)) {
       const items = found.get(kind);
       if (items) items.push(device);

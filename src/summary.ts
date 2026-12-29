@@ -1,6 +1,7 @@
 import { css, html, nothing, type TemplateResult } from 'lit';
 import type { Localizer } from './i18n';
-import type { Device, Problem, ProblemKind } from './model/insights';
+import type { Cause, Diagnosis, Finding } from './model/diagnosis';
+import type { ProblemKind } from './model/insights';
 
 export interface SummaryContext {
   i18n: Localizer;
@@ -10,20 +11,35 @@ export interface SummaryContext {
   show(id: string): void;
 }
 
-function affected(ctx: SummaryContext, items: Device[]): TemplateResult {
+function explain({ i18n }: SummaryContext, cause: Cause): string {
+  if ('names' in cause) {
+    const names = i18n.list(cause.names);
+    return cause.rule === 'behind' || cause.rule === 'maybe'
+      ? i18n.plural(`cause_${cause.rule}`, cause.names.length, { names })
+      : i18n.t(`cause_${cause.rule}`, { names });
+  }
+  if ('percent' in cause) {
+    return i18n.t(`cause_${cause.rule}`, { percent: i18n.percent(cause.percent) });
+  }
+  if ('lqi' in cause) return i18n.t('cause_link', { lqi: i18n.number(cause.lqi) });
+  return i18n.t(`cause_${cause.rule}`);
+}
+
+function affected(ctx: SummaryContext, findings: Finding[]): TemplateResult {
   return html`<ul class="affected">
-    ${items.map(
-      ({ node }) => html`<li>
+    ${findings.map(
+      ({ device: { node }, causes }) => html`<li>
         <button type="button" data-focus="p:${node.id}" @click=${() => ctx.show(node.id)}>
           <span class="label">${node.name}</span>
           <ha-icon icon="mdi:chevron-right" aria-hidden="true"></ha-icon>
         </button>
+        ${causes.map((cause) => html`<p>${explain(ctx, cause)}</p>`)}
       </li>`,
     )}
   </ul>`;
 }
 
-export function renderSummary(ctx: SummaryContext, problems: Problem[]): TemplateResult {
+export function renderSummary(ctx: SummaryContext, problems: Diagnosis[]): TemplateResult {
   const { i18n } = ctx;
   if (problems.length === 0) {
     return html`<p class="message">
@@ -34,15 +50,15 @@ export function renderSummary(ctx: SummaryContext, problems: Problem[]): Templat
   return html`<div class="summary">
     <div class="problems" role="group" aria-label=${i18n.t('problems')}>
       ${problems.map(
-        ({ kind, items }) => html`<button
+        ({ kind, findings }) => html`<button
           type="button"
           class="problem"
           data-focus="s:${kind}"
           aria-expanded=${kind === ctx.open ? 'true' : 'false'}
           @click=${() => ctx.toggle(kind)}
         >
-          ${i18n.plural(`problem_${kind}`, items.length)}
-        </button>${kind === ctx.open ? affected(ctx, items) : nothing}`,
+          ${i18n.plural(`problem_${kind}`, findings.length)}
+        </button>${kind === ctx.open ? affected(ctx, findings) : nothing}`,
       )}
     </div>
   </div>`;
@@ -85,6 +101,12 @@ export const summaryStyles = css`
     padding: 4px 8px;
     text-align: left;
     --mdc-icon-size: 18px;
+  }
+  .affected p {
+    margin: 0 8px 8px;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--secondary-text-color, #5f6368);
   }
   .affected .label {
     flex: 1;
