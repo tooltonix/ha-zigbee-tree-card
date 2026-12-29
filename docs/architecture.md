@@ -104,7 +104,7 @@ This differs from the original card, which prefers the parent a router reports a
 
 **Limit to document:** without a reported route, a router's position is an estimate. Zigbee routes change constantly.
 
-**Incomplete answers:** a router can answer and still leave devices out. In two of three real scans, one plug sent a page of its neighbour table twice, and the two devices on the page it skipped had no link at all. They appear under **No route reported**, although they work. `home.json` reproduces this.
+**Incomplete answers:** a router can answer and still leave devices out. In two of three real scans, one plug sent a page of its neighbour table twice, and the two devices on the page it skipped had no link at all. They appear under **No route reported**, although they work. `home.json` reproduces this. A neighbour that appears twice in one table is the sign of it (MAP-10), but nothing in the map says which devices are missing.
 
 ## Matching devices to entities
 

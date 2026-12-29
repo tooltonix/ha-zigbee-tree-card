@@ -125,6 +125,7 @@ Rules for INS-5 to INS-7:
 | MAP-7 | The last map survives a Home Assistant restart (with the map sensor). |
 | MAP-8 | A map older than seven days is flagged. |
 | MAP-9 | If the connection drops during a scan, the card says so and offers to scan again. With the map sensor, the result still arrives. |
+| MAP-10 | If a router lists the same neighbour twice, its answer was incomplete. The card marks the router and names it under **No route reported**. It does not claim which devices belong to it. |
 
 ### Safety, accessibility and language
 

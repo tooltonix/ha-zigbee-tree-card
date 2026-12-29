@@ -9,6 +9,8 @@ export interface MeshNode {
   lastSeen: number | null;
   /** The router did not answer when it was asked for its neighbours. */
   scanFailed: boolean;
+  /** The router sent part of its answer twice, so other neighbours are probably missing. */
+  incomplete: boolean;
 }
 
 export type Relationship = 'parent' | 'child' | 'sibling' | 'none';

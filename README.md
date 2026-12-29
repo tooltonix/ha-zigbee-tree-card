@@ -143,7 +143,7 @@ The card never starts a scan on its own. Only the **Scan** button does. During a
 
 **"No new map arrived."** The card waits 3 minutes. Check that Zigbee2MQTT is running and that the base topic is correct. With the package, check that the automation "Scan Zigbee map" is on. The old map stays visible.
 
-**Devices under "No route reported".** The scan found no usable link for them. They may still work. A router can also answer a scan only in part. A new scan often helps.
+**Devices under "No route reported".** The scan found no usable link for them. They may still work. A router can also answer a scan only in part. The card then marks it with **Incomplete answer**. A new scan often helps.
 
 **"No answer" at a router.** This router did not answer the scan, so links can be missing. Check that it has power, then scan again.
 

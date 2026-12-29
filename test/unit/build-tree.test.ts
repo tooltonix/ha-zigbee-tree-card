@@ -16,6 +16,7 @@ const node = (id: string, type: NodeType, name = id): MeshNode => ({
   type,
   lastSeen: null,
   scanFailed: false,
+  incomplete: false,
 });
 const link = (
   source: string,

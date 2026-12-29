@@ -26,6 +26,7 @@ Each version is usable on its own. Version 1.0 covers the [reference card](compa
 
 ## 0.2 – Find and explain problems
 
+- [x] Mark a router whose answer contains duplicates as incomplete: it explains devices under **No route reported**
 - [ ] Search, filters, path highlighting
 - [ ] Device details
 - [ ] Problem summary
@@ -62,7 +63,6 @@ Each version is usable on its own. Version 1.0 covers the [reference card](compa
 
 ## Later
 
-- Mark a router whose answer contains duplicates as incomplete: it explains devices under **No route reported**
 - Check the link cost table against real routing tables (scan with `routes: true`)
 - Blueprints for notifications
 - Firmware updates shown at the device
