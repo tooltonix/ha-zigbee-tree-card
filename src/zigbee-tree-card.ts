@@ -3,7 +3,13 @@ import { type CardConfig, DEFAULT_SCAN_BUTTON, DEFAULT_SENSOR, parseConfig } fro
 import { detailsStyles, renderDetails } from './details';
 import { configForm } from './editor';
 import { type LastBattery, loadLastBattery } from './ha/battery-history';
-import { type DeviceData, readDeviceData, readDeviceInfo, zigbeeEntries } from './ha/device-data';
+import {
+  type DeviceData,
+  type DeviceKind,
+  readDeviceData,
+  readDeviceInfo,
+  zigbeeEntries,
+} from './ha/device-data';
 import type { HomeAssistant, RegistryEntry, Unsubscribe } from './ha/types';
 import { type Localizer, localizer } from './i18n';
 import { listStyles, renderList } from './layouts/list';
@@ -18,7 +24,15 @@ import {
   type ProblemKind,
   pathTo,
 } from './model/insights';
-import { applyFilters, countFilters, type Filter, search, withPaths } from './model/search';
+import {
+  applyFilters,
+  type Choice,
+  choices,
+  countFilters,
+  type Filter,
+  search,
+  withPaths,
+} from './model/search';
 import type { MeshTree, NetworkMap } from './model/types';
 import { Scan } from './scan';
 import { renderSearch, searchStyles } from './search-bar';
@@ -48,6 +62,11 @@ export class ZigbeeTreeCard extends LitElement {
   private searchOpen = false;
   private query = '';
   private readonly filters = new Set<Filter>();
+  /** Chosen area and kind of device. Null: all, empty: devices without one. */
+  private area: string | null = null;
+  private kind: string | null = null;
+  private areas: Choice[] = [];
+  private kinds: Choice[] = [];
   /** Expand the branches of all visible devices with the next update. */
   private reveal = false;
   private jump: ReturnType<typeof setTimeout> | undefined;
@@ -306,19 +325,43 @@ export class ZigbeeTreeCard extends LitElement {
     const problem = this.problems.find(({ kind }) => kind === this.openProblem);
     // A solved problem no longer filters.
     if (!problem) this.openProblem = null;
-    if (!problem && this.filters.size === 0) this.filtered = this.visible = null;
+    const areaOf = this.areaLookup();
+    const kindOf = (id: string): string => this.data.get(id)?.kind ?? '';
+    const { t, locale } = this.i18n;
+    this.areas = choices(this.devices, areaOf, (area) => area || t('no_area'), locale);
+    this.kinds = choices(
+      this.devices,
+      kindOf,
+      (kind) => t(`kind_${(kind || 'other') as DeviceKind | 'other'}`),
+      locale,
+    );
+    // An area or kind that no longer exists does not filter.
+    if (!this.areas.some(({ value }) => value === this.area)) this.area = null;
+    if (!this.kinds.some(({ value }) => value === this.kind)) this.kind = null;
+
+    const chosen = this.area !== null || this.kind !== null;
+    if (!problem && !chosen && this.filters.size === 0) this.filtered = this.visible = null;
     else {
       const affected = problem?.findings
         .concat(problem.covered)
         .map(({ device }) => device.node.id);
       this.filtered = applyFilters(this.devices, this.filters, thresholds).filter(
-        (id) => affected?.includes(id) ?? true,
+        (id) =>
+          (affected?.includes(id) ?? true) &&
+          (this.area === null || areaOf(id) === this.area) &&
+          (this.kind === null || kindOf(id) === this.kind),
       );
       this.visible = withPaths(tree, this.filtered);
       if (this.reveal) for (const id of this.visible) this.collapsed.delete(id);
     }
     this.reveal = false;
     this.found = this.find();
+  }
+
+  private areaLookup(): (id: string) => string {
+    const hass = this.hass;
+    const info = hass ? readDeviceInfo(hass.devices, hass.areas) : new Map();
+    return (id) => info.get(id)?.area ?? '';
   }
 
   /** The search looks at what the filters leave. */
@@ -345,6 +388,12 @@ export class ZigbeeTreeCard extends LitElement {
     this.filterChanged();
   }
 
+  private resetFilters(): void {
+    this.filters.clear();
+    this.area = null;
+    this.kind = null;
+  }
+
   private toggleFilter(filter: Filter): void {
     if (!this.filters.delete(filter)) {
       this.filters.add(filter);
@@ -366,7 +415,7 @@ export class ZigbeeTreeCard extends LitElement {
   }
 
   private async showDevice(id: string): Promise<void> {
-    if (this.visible && !this.visible.has(id)) this.filters.clear();
+    if (this.visible && !this.visible.has(id)) this.resetFilters();
     this.select(id);
     await this.updateComplete;
     const row = this.rowOf(id);
@@ -447,7 +496,7 @@ export class ZigbeeTreeCard extends LitElement {
     clearTimeout(this.jump);
     this.selected = null;
     this.query = '';
-    this.filters.clear();
+    this.resetFilters();
     this.openProblem = null;
     this.changed();
   }
@@ -627,6 +676,18 @@ export class ZigbeeTreeCard extends LitElement {
                     current: selected ? this.found.indexOf(selected.id) + 1 : 0,
                     filters: this.filters,
                     counts: countFilters(this.devices, this.config.thresholds),
+                    areas: this.areas,
+                    kinds: this.kinds,
+                    area: this.area,
+                    kind: this.kind,
+                    chooseArea: (area) => {
+                      this.area = area;
+                      this.filterChanged();
+                    },
+                    chooseKind: (kind) => {
+                      this.kind = kind;
+                      this.filterChanged();
+                    },
                     search: (query) => this.setQuery(query),
                     next: () => this.nextMatch(),
                     toggle: (filter) => this.toggleFilter(filter),

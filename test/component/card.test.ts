@@ -273,7 +273,7 @@ describe('card', () => {
     query('button.main')?.click();
     await settle();
     expect(query<HTMLDialogElement>('dialog')?.open).toBe(true);
-    for (const button of root.querySelectorAll('button')) {
+    for (const button of root.querySelectorAll('button, select, input')) {
       const box = button.getBoundingClientRect();
       const least = button.classList.contains('chip') ? 36 : 44;
       expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(least);
@@ -489,6 +489,31 @@ describe('card', () => {
     expect(labels()).toEqual([]);
     // Closing the search resets the filters.
     await press('.search-toggle');
+    expect(labels()).toHaveLength(4);
+  });
+
+  it('FIND-5 filters by area and kind of device', async () => {
+    const { hass } = fakeHass({ areas: { hall: { name: 'Hall' } } });
+    hass.devices.d1 = { ...(hass.devices.d1 as { id: string; identifiers: [] }), area_id: 'hall' };
+    await mount(hass);
+    await press('.search-toggle');
+    const choose = async (name: string, value: string) => {
+      const select = query(`[data-focus="d:${name}"]`) as HTMLSelectElement;
+      select.value = value;
+      select.dispatchEvent(new Event('change'));
+      await settle();
+      return [...select.options].map((option) => option.textContent?.trim().replace(/\s+/g, ' '));
+    };
+    expect(await choose('area', 'Hall')).toEqual(['All areas', 'Hall (1)', 'No area (2)']);
+    expect(labels()).toEqual(['Coordinator', 'Plug']);
+    expect(await choose('kind', '')).toEqual(['All kinds', 'Plugs and switches (1)', 'Other (2)']);
+    expect(content()).toContain('No device passes these filters');
+    await choose('area', '*');
+    expect(labels()).toEqual(['Coordinator', 'Plug', EVIL, 'Lost']);
+    await choose('kind', 'plug');
+    expect(labels()).toEqual(['Coordinator', 'Plug']);
+    await press('[data-focus="clear"]');
+    expect((query('[data-focus="d:kind"]') as HTMLSelectElement).value).toBe('*');
     expect(labels()).toHaveLength(4);
   });
 

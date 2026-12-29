@@ -58,6 +58,33 @@ export function applyFilters(
     .map(({ node }) => node.id);
 }
 
+export interface Choice {
+  value: string;
+  label: string;
+  count: number;
+}
+
+/** The values that occur, with the number of devices, sorted by label. No value comes last. */
+export function choices(
+  devices: Device[],
+  valueFor: (id: string) => string,
+  labelFor: (value: string) => string,
+  locale: string,
+): Choice[] {
+  const counts = new Map<string, number>();
+  for (const { node } of devices) {
+    const value = valueFor(node.id);
+    counts.set(value, (counts.get(value) ?? 0) + 1);
+  }
+  const collator = new Intl.Collator(locale, { numeric: true, sensitivity: 'base' });
+  return [...counts]
+    .map(([value, count]) => ({ value, label: labelFor(value), count }))
+    .sort(
+      (a, b) =>
+        Number(a.value === '') - Number(b.value === '') || collator.compare(a.label, b.label),
+    );
+}
+
 /** The given devices together with everything between them and the coordinator. */
 export const withPaths = (tree: MeshTree, ids: Iterable<string>): Set<string> =>
   new Set([...ids].flatMap((id) => [...pathTo(tree, id), id]));
