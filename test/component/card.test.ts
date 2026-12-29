@@ -1,0 +1,292 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { HomeAssistant, RegistryEntry } from '../../src/ha/types';
+import { ZigbeeTreeCard } from '../../src/zigbee-tree-card';
+
+const NOW = Date.parse('2026-12-28T12:00:00Z');
+const EVIL = '<img src=x onerror=alert(1)>';
+
+const map = (scanned: number) => ({
+  state: new Date(scanned).toISOString(),
+  attributes: {
+    nodes: [
+      { id: '0x00', name: 'Coordinator', type: 'Coordinator' },
+      { id: '0x01', name: 'Plug', type: 'Router', failed: ['lqi'], last_seen: NOW },
+      { id: '0x02', name: EVIL, type: 'EndDevice', last_seen: NOW - 100 * 3_600_000 },
+      { id: '0x03', name: 'Lost', type: 'EndDevice' },
+    ],
+    links: [
+      { source: '0x01', target: '0x00', lqi: 200, relationship: 2 },
+      { source: '0x02', target: '0x01', lqi: 20, relationship: 1 },
+    ],
+  },
+});
+
+const BUTTON = 'input_button.zigbee_map_scan';
+const SENSOR = 'sensor.zigbee_network_map';
+
+function fakeHass(more: Partial<HomeAssistant> = {}) {
+  const callService = vi.fn(async (..._: unknown[]) => {});
+  const registry: RegistryEntry[] = [
+    {
+      entity_id: 'switch.plug',
+      device_id: 'd1',
+      unique_id: 'u',
+      disabled_by: null,
+      hidden_by: null,
+      entity_category: null,
+    },
+  ];
+  const hass: HomeAssistant = {
+    states: {
+      [SENSOR]: map(NOW - 60_000),
+      [BUTTON]: { state: 'unknown', attributes: {} },
+      'switch.plug': { state: 'on', attributes: {} },
+    },
+    devices: { d1: { id: 'd1', identifiers: [['mqtt', 'zigbee2mqtt_0x01']] } },
+    user: { is_admin: false },
+    connected: true,
+    language: 'en',
+    connection: {
+      subscribeMessage: vi.fn(async () => () => {}),
+      subscribeEvents: vi.fn(async () => () => {}),
+    },
+    callWS: async <T>() => registry as T,
+    callService,
+    ...more,
+  };
+  return { hass, callService };
+}
+
+let card: ZigbeeTreeCard;
+
+async function settle(): Promise<void> {
+  for (let i = 0; i < 4; i++) {
+    await vi.advanceTimersByTimeAsync(0);
+    await card.updateComplete;
+  }
+}
+
+async function mount(hass: HomeAssistant, config = {}): Promise<ShadowRoot> {
+  card = document.createElement('zigbee-tree-card') as ZigbeeTreeCard;
+  card.setConfig(config);
+  card.hass = hass;
+  document.body.append(card);
+  await settle();
+  return card.shadowRoot as ShadowRoot;
+}
+
+const query = <T extends Element = HTMLElement>(selector: string): T | null =>
+  card.shadowRoot?.querySelector<T>(selector) ?? null;
+const content = (): string => card.shadowRoot?.textContent?.replace(/\s+/g, ' ') ?? '';
+
+beforeEach(() => {
+  vi.useFakeTimers({
+    toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'],
+  });
+  vi.setSystemTime(NOW);
+  localStorage.clear();
+});
+afterEach(() => {
+  card.remove();
+  vi.useRealTimers();
+});
+
+describe('card', () => {
+  it('SAFE-2 renders device names as text', async () => {
+    const root = await mount(fakeHass().hass);
+    expect(root.querySelector('img')).toBeNull();
+    expect(content()).toContain(EVIL);
+  });
+
+  it('LAY-1 TREE-1 TREE-4 MAP-1 MAP-5 shows nested rows, hints and unrouted devices', async () => {
+    const root = await mount(fakeHass().hass);
+    expect(root.querySelector('.tree > li > ul > li > ul > li .label')?.textContent).toBe(EVIL);
+    expect(root.querySelector('section .label')?.textContent).toBe('Lost');
+    expect(content()).toContain('1 router did not answer');
+    expect(content()).toContain('No answer');
+    expect(content()).toContain('Scanned');
+    expect(content()).toContain('Not seen for a long time');
+    expect(content()).toContain('estimated');
+  });
+
+  it('ROW-6 colours the bars by the own link, not by that of the parent router', async () => {
+    const poorRouter = map(NOW);
+    poorRouter.attributes.links = [
+      { source: '0x01', target: '0x00', lqi: 20, relationship: 2 },
+      { source: '0x02', target: '0x01', lqi: 60, relationship: 1 },
+      { source: '0x03', target: '0x01', lqi: 160, relationship: 1 },
+    ];
+    const { hass } = fakeHass();
+    hass.states[SENSOR] = { ...hass.states[SENSOR], ...poorRouter } as never;
+    const card = document.createElement('zigbee-tree-card') as ZigbeeTreeCard;
+    card.setConfig({});
+    card.hass = hass;
+    document.body.append(card);
+    await card.updateComplete;
+    const colours = ['poor', 'weak', 'good'].map((level) => {
+      const bar = card.shadowRoot?.querySelector(`.link.${level} .bars i.on`);
+      return bar && getComputedStyle(bar).backgroundColor;
+    });
+    expect(new Set(colours).size).toBe(3);
+  });
+
+  it('SRC-1 receives the map directly if only a leftover of the map sensor exists', async () => {
+    const { hass } = fakeHass();
+    hass.states[SENSOR] = { state: 'unavailable', attributes: { restored: true } } as never;
+    hass.user = { is_admin: true } as never;
+    const subscribe = vi.spyOn(hass.connection, 'subscribeMessage');
+    const card = document.createElement('zigbee-tree-card') as ZigbeeTreeCard;
+    card.setConfig({});
+    card.hass = hass;
+    document.body.append(card);
+    await card.updateComplete;
+    expect(subscribe).toHaveBeenCalledOnce();
+  });
+
+  it('TREE-3 A11Y-1 collapses a branch and keeps the focus', async () => {
+    await mount(fakeHass().hass);
+    const button = query('[data-focus="t:0x01"]') as HTMLButtonElement;
+    expect(button.getAttribute('aria-label')).toBe('Collapse Plug');
+    button.focus();
+    button.click();
+    await settle();
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(card.shadowRoot?.activeElement).toBe(button);
+    expect(content()).not.toContain(EVIL);
+  });
+
+  it('A11Y-2 has touch targets of at least 44 px and no scrolling at 320 px', async () => {
+    document.body.style.width = '320px';
+    const root = await mount(fakeHass().hass);
+    for (const button of root.querySelectorAll('button')) {
+      const box = button.getBoundingClientRect();
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+    }
+    expect(card.scrollWidth).toBeLessThanOrEqual(320);
+    document.body.style.width = '';
+  });
+
+  it('LAY-1 opens more-info for rows with an entity only', async () => {
+    const root = await mount(fakeHass().hass);
+    const opened = vi.fn();
+    card.addEventListener('hass-more-info', (event) => opened((event as CustomEvent).detail));
+    expect(root.querySelectorAll('button.main')).toHaveLength(1);
+    (root.querySelector('button.main') as HTMLButtonElement).click();
+    expect(opened).toHaveBeenCalledWith({ entityId: 'switch.plug' });
+  });
+
+  it('PERF-1 does not re-render on unrelated state changes', async () => {
+    const { hass } = fakeHass();
+    await mount(hass);
+    const render = vi.spyOn(card as unknown as { render(): unknown }, 'render');
+    card.hass = { ...hass, states: { ...hass.states, 'sun.sun': { state: 'x', attributes: {} } } };
+    await settle();
+    expect(render).not.toHaveBeenCalled();
+    card.hass = {
+      ...hass,
+      states: { ...hass.states, 'switch.plug': { state: 'unavailable', attributes: {} } },
+    };
+    await settle();
+    expect(render).toHaveBeenCalled();
+    expect(content()).toContain('Unavailable');
+  });
+
+  it('MAP-2 MAP-4 SAFE-1 scans only on request and stops at the new map', async () => {
+    const { hass, callService } = fakeHass();
+    await mount(hass);
+    await vi.advanceTimersByTimeAsync(600_000);
+    expect(callService).not.toHaveBeenCalled();
+    (query('.scan') as HTMLButtonElement).click();
+    (query('.scan') as HTMLButtonElement).click();
+    await settle();
+    expect(callService.mock.calls).toEqual([['input_button', 'press', { entity_id: BUTTON }]]);
+    expect(query('.scan')?.getAttribute('aria-disabled')).toBe('true');
+    card.hass = { ...hass, states: { ...hass.states, [SENSOR]: map(NOW + 700_000) } };
+    await settle();
+    expect(query('.scan')?.getAttribute('aria-disabled')).toBe('false');
+    expect(query('[role="status"] p')).toBeNull();
+  });
+
+  it('MAP-3 keeps the tree after a timeout', async () => {
+    await mount(fakeHass().hass);
+    (query('.scan') as HTMLButtonElement).click();
+    await vi.advanceTimersByTimeAsync(180_000);
+    await settle();
+    expect(content()).toContain('No new map arrived');
+    expect(content()).toContain('Plug');
+  });
+
+  it('SRC-2 shows an error when the call is rejected', async () => {
+    const callService = vi.fn().mockRejectedValue(new Error('unauthorized'));
+    await mount(fakeHass({ callService }).hass);
+    (query('.scan') as HTMLButtonElement).click();
+    await settle();
+    expect(content()).toContain('could not be started');
+  });
+
+  it('MAP-9 reports a lost connection', async () => {
+    const { hass } = fakeHass();
+    await mount(hass);
+    (query('.scan') as HTMLButtonElement).click();
+    card.hass = { ...hass, connected: false };
+    await settle();
+    expect(content()).toContain('connection was lost');
+  });
+
+  it('SRC-2 offers no Scan without button and rights, or if switched off', async () => {
+    const { hass } = fakeHass();
+    const states = { [SENSOR]: hass.states[SENSOR] };
+    await mount({ ...hass, states });
+    expect(query('.scan')).toBeNull();
+    card.remove();
+    await mount(hass, { show_scan: false });
+    expect(query('.scan')).toBeNull();
+  });
+
+  it('SRC-1 SAFE-1 lets administrators scan without the package', async () => {
+    let send: (message: { payload: string }) => void = () => {};
+    const unsubscribe = vi.fn();
+    const { hass, callService } = fakeHass({ states: {}, user: { is_admin: true } });
+    hass.connection.subscribeMessage = (async (callback: typeof send) => {
+      send = callback;
+      return unsubscribe;
+    }) as typeof hass.connection.subscribeMessage;
+    await mount(hass);
+    expect(content()).toContain('No map yet');
+    (query('.scan') as HTMLButtonElement).click();
+    await settle();
+    expect(callService.mock.calls.map((call) => call.slice(0, 2))).toEqual([['mqtt', 'publish']]);
+    const value = { nodes: [{ ieeeAddr: '0x00', type: 'Coordinator' }], links: [] };
+    send({ payload: JSON.stringify({ status: 'ok', data: { type: 'raw', value } }) });
+    await settle();
+    expect(content()).toContain('Coordinator');
+    expect(query('.scan')?.getAttribute('aria-disabled')).toBe('false');
+    card.remove();
+    expect(unsubscribe).toHaveBeenCalled();
+  });
+
+  it('MAP-6 explains a missing package or entity', async () => {
+    await mount(fakeHass({ states: {} }).hass);
+    expect(content()).toContain('install the map package');
+    card.remove();
+    await mount(fakeHass().hass, { entity: 'sensor.nope' });
+    expect(content()).toContain('sensor.nope was not found');
+  });
+
+  it('MAP-8 I18N-1 flags an old map in German', async () => {
+    const { hass } = fakeHass({ language: 'de' });
+    hass.states[SENSOR] = map(NOW - 8 * 86_400_000);
+    await mount(hass);
+    expect(content()).toContain('älter als 7 Tage');
+  });
+
+  it('LAY-1 offers the editor form and card metadata', async () => {
+    await mount(fakeHass().hass);
+    const form = ZigbeeTreeCard.getConfigForm();
+    expect(form.computeLabel({ name: 'entity' })).toBe('Map sensor');
+    expect(ZigbeeTreeCard.getStubConfig()).toEqual({});
+    expect(card.getCardSize()).toBeGreaterThan(3);
+    expect(card.getGridOptions().rows).toBe('auto');
+    expect(() => card.setConfig({ base_topic: '#' })).toThrow();
+  });
+});

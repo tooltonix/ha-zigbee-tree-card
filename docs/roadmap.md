@@ -13,11 +13,13 @@ Each version is usable on its own. Version 1.0 covers the [reference card](compa
 
 ## 0.1 – List
 
-- [ ] Project setup, CI, fixtures
-- [ ] Zigbee2MQTT with and without the map sensor
-- [ ] List with battery, last seen and link quality; collapsing; scan with all states
-- [ ] Failed-router hint, old-map warning
-- [ ] Visual editor, accessibility, English and German
+- [x] Project setup, CI
+- [x] Zigbee2MQTT with and without the map sensor
+- [x] List with battery, last seen and link quality; collapsing; scan with all states
+- [x] Failed-router hint, old-map warning
+- [x] English and German
+- [ ] Visual editor and accessibility checks in Home Assistant
+- [ ] End-to-end tests in CI
 - [ ] README, demo on GitHub Pages, installable as a custom repository
 
 ## 0.2 – Find and explain problems
