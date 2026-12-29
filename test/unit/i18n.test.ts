@@ -16,8 +16,8 @@ describe('languages', () => {
 
   it('I18N-2 formats numbers, plurals and relative times', () => {
     const i18n = localizer('de');
-    expect(i18n.plural('unanswered', 1)).toContain('1 Router hat');
-    expect(i18n.plural('unanswered', 2)).toContain('haben');
+    expect(i18n.plural('problem_battery', 1)).toBe('1 Batterie schwach');
+    expect(i18n.plural('problem_battery', 2)).toBe('2 Batterien schwach');
     expect(i18n.plural('partial', 2, { names: i18n.list(['A', 'B']) })).toContain('A und B haben');
     expect(i18n.percent(18)).toMatch(/18\s%/);
     expect(i18n.number(5)).toBe('5');

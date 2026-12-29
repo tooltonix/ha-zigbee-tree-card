@@ -109,6 +109,70 @@ describe('card', () => {
     expect(content()).toContain('estimated');
   });
 
+  it('INS-1 counts problems and leads to a device, even in a collapsed branch', async () => {
+    const root = await mount(fakeHass().hass);
+    const entry = (text: string) =>
+      [...root.querySelectorAll<HTMLButtonElement>('.problem')].find((button) =>
+        button.textContent?.includes(text),
+      ) as HTMLButtonElement;
+    expect([...root.querySelectorAll('.problem')].map((b) => b.textContent?.trim())).toEqual([
+      '1 device not seen for a long time',
+      '1 router did not answer',
+      '1 device without a route',
+    ]);
+    (query('[data-focus="t:0x01"]') as HTMLButtonElement).click();
+    await settle();
+    entry('not seen').click();
+    await settle();
+    expect(entry('not seen').getAttribute('aria-expanded')).toBe('true');
+    const target = root.querySelector('.affected button') as HTMLButtonElement;
+    expect(target.textContent).toContain(EVIL);
+    target.click();
+    await settle();
+    const row = root.querySelector('.row.found') as HTMLElement;
+    expect(row.textContent).toContain(EVIL);
+    expect(row.contains(root.activeElement)).toBe(true);
+    entry('not seen').click();
+    await settle();
+    expect(root.querySelector('.affected')).toBeNull();
+    expect(root.querySelector('.found')).toBeNull();
+  });
+
+  it('INS-1 says so if there are no problems', async () => {
+    const { hass } = fakeHass();
+    const healthy = map(NOW);
+    healthy.attributes.nodes = healthy.attributes.nodes.slice(0, 2);
+    for (const node of healthy.attributes.nodes) node.failed = [];
+    hass.states[SENSOR] = healthy;
+    await mount(hass);
+    expect(content()).toContain('No problems found');
+  });
+
+  it('INS-1 battery_low moves the limit', async () => {
+    const { hass } = fakeHass({
+      callWS: async <T>() =>
+        [
+          {
+            entity_id: 'sensor.battery',
+            device_id: 'd1',
+            unique_id: 'b',
+            disabled_by: null,
+            hidden_by: null,
+            entity_category: 'diagnostic',
+          },
+        ] as T,
+    });
+    hass.states['sensor.battery'] = {
+      state: '30',
+      attributes: { device_class: 'battery', unit_of_measurement: '%' },
+    };
+    await mount(hass);
+    expect(content()).not.toContain('low battery');
+    card.setConfig({ battery_low: 30 });
+    await settle();
+    expect(content()).toContain('1 low battery');
+  });
+
   it('MAP-10 names the router that answered only in part', async () => {
     const { hass } = fakeHass();
     const partial = map(NOW);
@@ -199,6 +263,9 @@ describe('card', () => {
   it('A11Y-2 has touch targets of at least 44 px and no scrolling at 320 px', async () => {
     document.body.style.width = '320px';
     const root = await mount(fakeHass().hass);
+    query('.problem')?.click();
+    await settle();
+    expect(query('.affected button')).not.toBeNull();
     for (const button of root.querySelectorAll('button')) {
       const box = button.getBoundingClientRect();
       expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);

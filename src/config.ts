@@ -12,6 +12,8 @@ export interface CardConfig {
   show_scan: boolean;
   /** Hours. */
   stale_after: number;
+  /** Percent. */
+  battery_low: number;
   thresholds: Thresholds;
 }
 
@@ -57,6 +59,7 @@ export function parseConfig(input: unknown): CardConfig {
     base_topic: baseTopic,
     show_scan: showScan as boolean,
     stale_after: positive(raw.stale_after, 'stale_after', 25),
+    battery_low: positive(raw.battery_low, 'battery_low', 20),
     thresholds: { good, weak },
   };
   for (const key of ['entity', 'scan_button', 'title', 'language'] as const) {
