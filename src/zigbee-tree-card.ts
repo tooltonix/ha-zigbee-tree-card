@@ -227,6 +227,7 @@ export class ZigbeeTreeCard extends LitElement {
     this.live = source;
     this.liveMap = loadCachedMap(this.config.base_topic);
     source.start().catch(() => {
+      if (this.live !== source) return;
       this.liveError = true;
       this.changed();
     });
@@ -312,6 +313,8 @@ export class ZigbeeTreeCard extends LitElement {
       }
       // In live mode the subscription must exist before the answer arrives.
       await this.live?.start();
+      this.liveError = false;
+      this.changed();
       return requestScan(call, this.config.base_topic);
     });
   }

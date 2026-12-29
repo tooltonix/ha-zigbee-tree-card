@@ -655,6 +655,18 @@ describe('card', () => {
     expect(query('.selection')).toBeNull();
   });
 
+  it('SRC-1 withdraws the MQTT warning once a scan could subscribe', async () => {
+    const { hass } = fakeHass({ states: {}, user: { is_admin: true } });
+    hass.connection.subscribeMessage = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('not ready'))
+      .mockResolvedValue(() => {});
+    await mount(hass);
+    expect(content()).toContain('Could not listen');
+    await press('.scan');
+    expect(content()).not.toContain('Could not listen');
+  });
+
   it('MAP-6 explains a missing package or entity', async () => {
     await mount(fakeHass({ states: {} }).hass);
     expect(content()).toContain('install the map package');
