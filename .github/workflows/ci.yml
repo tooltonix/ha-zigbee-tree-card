@@ -26,3 +26,28 @@ jobs:
       - run: npm run test:coverage
       - run: npm run build
       - run: npm run size
+
+  e2e:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The minimum from hacs.json and the current stable version.
+        home-assistant: ["2026.11", "2026.12"]
+    env:
+      HA_VERSION: ${{ matrix.home-assistant }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: docker compose -f e2e/compose.yaml up -d
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - if: failure()
+        run: docker compose -f e2e/compose.yaml logs --tail 200

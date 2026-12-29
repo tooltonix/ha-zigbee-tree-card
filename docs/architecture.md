@@ -20,7 +20,7 @@ The card has no backend. For Zigbee2MQTT it prefers the map sensor and otherwise
 Optional. [`examples/network-map.yaml`](../examples/network-map.yaml) contains a sensor that stores the map, a button and an automation that requests a scan.
 
 
-Checked with Home Assistant 2026.12.4 and a simulated Zigbee2MQTT. It must also pass the end-to-end tests before it ships. Notes:
+The end-to-end tests use this file unchanged. Notes:
 
 - Trigger-based template sensors are restored with their attributes after a restart (MAP-7).
 - Large maps exceed the recorder's attribute limit. The README tells users to exclude this sensor from the recorder.

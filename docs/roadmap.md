@@ -19,8 +19,8 @@ Each version is usable on its own. Version 1.0 covers the [reference card](compa
 - [x] List with battery, last seen and link quality; collapsing; scan with all states
 - [x] Failed-router hint, old-map warning
 - [x] English and German
-- [ ] Visual editor and accessibility checks in Home Assistant
-- [ ] End-to-end tests in CI
+- [x] Visual editor and accessibility checks in Home Assistant
+- [x] End-to-end tests in CI
 - [ ] README, demo on GitHub Pages, installable as a custom repository
 
 ## 0.2 – Find and explain problems
