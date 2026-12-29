@@ -28,7 +28,7 @@ const gone = state({ unavailable: true });
 const goneBattery = state({ unavailable: true, hasBattery: true });
 
 /** Stick → plug → lamp → sensor, contact and motion hang on the plug, the button has no link. */
-function causes(data: Record<string, DeviceState>, nodes: Record<string, Partial<MeshNode>> = {}) {
+function run(data: Record<string, DeviceState>, nodes: Record<string, Partial<MeshNode>> = {}) {
   const link = (source: string, target: string, relationship: 'child' | 'sibling') => ({
     source,
     target,
@@ -56,14 +56,26 @@ function causes(data: Record<string, DeviceState>, nodes: Record<string, Partial
   });
   const limits = { now: NOW, staleAfter: 25, batteryLow: 20, thresholds: DEFAULT_THRESHOLDS };
   const devices = listDevices(tree, new Map(Object.entries(data)), limits);
+  return diagnose(tree, devices, findProblems(devices, limits), 20);
+}
+
+function causes(...args: Parameters<typeof run>) {
   const result: Record<string, unknown> = {};
-  for (const { kind, findings } of diagnose(tree, devices, findProblems(devices, limits), 20)) {
+  for (const { kind, findings } of run(...args)) {
     for (const { device, causes } of findings) result[`${kind} ${device.node.id}`] = causes;
   }
   return result;
 }
 
 describe('diagnosis', () => {
+  it('INS-6: still knows the cause for each device that the entry of a router covers', () => {
+    const covered = run({ plug: gone, lamp: gone, sensor: goneBattery }).flatMap((d) => d.covered);
+    expect(covered.map(({ device, causes }) => [device.node.id, causes])).toEqual([
+      ['lamp', [{ rule: 'router', names: ['plug'] }]],
+      ['sensor', [{ rule: 'router', names: ['plug'] }]],
+    ]);
+  });
+
   it('INS-6: one entry for a dead router and the devices behind it, at any depth', () => {
     expect(causes({ plug: gone, lamp: gone, sensor: goneBattery })).toEqual({
       'unavailable plug': [{ rule: 'power' }, { rule: 'behind', names: ['lamp', 'sensor'] }],

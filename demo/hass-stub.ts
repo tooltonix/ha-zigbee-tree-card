@@ -10,6 +10,8 @@ const SHAPES: Record<string, string> = {
   'mdi:chevron-right': 'M8 5l8 7-8 7z',
   'mdi:alert': 'M12 3l10 18H2z',
   'mdi:check-circle-outline': 'M4 12l2-2 4 4 8-8 2 2-10 10z',
+  'mdi:close': 'M5 7l2-2 5 5 5-5 2 2-5 5 5 5-2 2-5-5-5 5-2-2 5-5z',
+  'mdi:cog': 'M10 3h4v3l3-1 2 3-2 2v4l2 2-2 3-3-1v3h-4v-3l-3 1-2-3 2-2v-4L5 8l2-3 3 1z',
   'mdi:refresh': 'M12 4a8 8 0 1 0 8 8h-3a5 5 0 1 1-5-5v3l6-4.5L12 1z',
   'mdi:help-circle-outline': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm-1 4h2v7h-2zm0 8h2v2h-2z',
   'mdi:information-outline': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm-1 4h2v2h-2zm0 4h2v6h-2z',
@@ -156,11 +158,19 @@ const states: Record<string, HassEntity> = {
       : { state: new Date(now - 26 * MINUTE).toISOString(), attributes: attributes() },
 };
 const devices: Record<string, HassDevice> = {};
+/** The first word of a name is its area. */
+const areaOf = (d: Device): string => d.name.split(' ')[0] as string;
 const registry: RegistryEntry[] = [];
 
 for (const d of HOME.filter((device) => device.type !== 'coordinator')) {
   const id = `device_${d.n}`;
-  devices[id] = { id, identifiers: [['mqtt', `zigbee2mqtt_${ieee(d.n)}`]] };
+  devices[id] = {
+    id,
+    identifiers: [['mqtt', `zigbee2mqtt_${ieee(d.n)}`]],
+    manufacturer: 'Invented',
+    model: d.type === 'router' ? 'Smart plug' : 'Sensor',
+    area_id: areaOf(d),
+  };
   const add = (entity: string, state: string, attrs = {}, category: string | null = null) => {
     states[entity] = {
       state: OFFLINE.includes(d.n) ? 'unavailable' : state,
@@ -200,6 +210,7 @@ const card = document.createElement('zigbee-tree-card') as HTMLElement & {
 const hass: HomeAssistant = {
   states,
   devices,
+  areas: Object.fromEntries(HOME.map((d) => [areaOf(d), { name: areaOf(d) }])),
   user: { is_admin: true },
   connected: true,
   locale: { language },
@@ -207,7 +218,11 @@ const hass: HomeAssistant = {
     subscribeMessage: async () => () => {},
     subscribeEvents: async () => () => {},
   },
-  callWS: async <T>() => registry as T,
+  callWS: async <T>({ type, entity_ids }: { type: string; entity_ids?: unknown }) => {
+    if (type === 'config/entity_registry/list') return registry as T;
+    const lost = { s: 'unavailable', lu: (now - 95 * MINUTE) / 1000 };
+    return { [String(entity_ids)]: [{ s: '47', lu: 0 }, lost] } as T;
+  },
   callService: async (domain, service) => {
     console.log('callService', domain, service);
     setTimeout(() => {

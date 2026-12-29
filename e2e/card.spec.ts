@@ -129,12 +129,21 @@ test('INS-6 INS-5: one entry names a dead router as the likely cause', async ({ 
   await entry.click();
   await expect(card.locator('.affected')).toContainText('Kitchen counter plug');
   await expect(card.locator('.affected')).toContainText('the cause for 2 devices behind it');
+  // DET-3: the last battery level comes from the history.
+  await device(card, 'Kitchen climate sensor').locator('button.main').click();
+  await expect(card.getByRole('dialog')).toContainText('last 83%');
 });
 
-test('ROW-5: tapping a device opens the more-info dialog of its main entity', async ({ page }) => {
+test('ROW-5 DET-1: the details of a device lead to more-info', async ({ page }) => {
   await scanNow();
   const card = await openCard(page, 'admin');
   await device(card, 'Kitchen climate sensor').locator('button.main').click();
+  const details = card.getByRole('dialog', { name: 'Kitchen climate sensor' });
+  await expect(details).toContainText('Kitchen counter plug');
+  await expect(details).toContainText('Invented');
+  await expect(details.getByRole('button', { name: 'Device page' })).toBeVisible();
+  await details.getByRole('button', { name: 'More info' }).click();
+  await expect(details).toBeHidden();
   const dialog = page.locator('ha-more-info-dialog');
   await expect(dialog).toContainText('Kitchen climate sensor');
   await expect(dialog).toContainText('20.5');
