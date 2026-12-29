@@ -6,10 +6,12 @@ import type { HomeAssistant, RegistryEntry, Unsubscribe } from './ha/types';
 import { type Localizer, localizer } from './i18n';
 import { listStyles, renderList } from './layouts/list';
 import { buildTree } from './model/build-tree';
+import { findProblems, type ProblemKind, pathTo } from './model/insights';
 import type { MeshTree, NetworkMap } from './model/types';
 import { Scan } from './scan';
 import { LiveSource, loadCachedMap, requestScan } from './sources/z2m-live';
 import { parseMapSensor } from './sources/zigbee2mqtt';
+import { renderSummary, summaryStyles } from './summary';
 
 type Mode = 'sensor' | 'live' | 'none';
 
@@ -28,6 +30,8 @@ export class ZigbeeTreeCard extends LitElement {
   private treeKey: { map: NetworkMap; locale: string } | null = null;
   private data = new Map<string, DeviceData>();
   private readonly collapsed = new Set<string>();
+  private openProblem: ProblemKind | null = null;
+  private found: string | null = null;
   private readonly scan = new Scan(() => this.changed());
 
   private registry: RegistryEntry[] = [];
@@ -252,6 +256,23 @@ export class ZigbeeTreeCard extends LitElement {
     this.changed();
   }
 
+  private toggleProblem(kind: ProblemKind): void {
+    this.openProblem = this.openProblem === kind ? null : kind;
+    this.found = null;
+    this.changed();
+  }
+
+  private async showDevice(id: string): Promise<void> {
+    if (!this.tree) return;
+    for (const parent of pathTo(this.tree, id)) this.collapsed.delete(parent);
+    this.found = id;
+    this.changed();
+    await this.updateComplete;
+    const row = this.shadowRoot?.querySelector<HTMLElement>(`[data-focus="m:${CSS.escape(id)}"]`);
+    row?.focus({ preventScroll: true });
+    row?.scrollIntoView({ block: 'center' });
+  }
+
   private openEntity(entityId: string): void {
     this.dispatchEvent(
       new CustomEvent('hass-more-info', { detail: { entityId }, bubbles: true, composed: true }),
@@ -289,7 +310,6 @@ export class ZigbeeTreeCard extends LitElement {
     const now = Date.now();
     const status = this.scan.status;
     const scanning = status === 'scanning';
-    const failed = map?.nodes.filter((node) => node.scanFailed).length ?? 0;
     const scannedAt = map?.scannedAt ?? null;
     const empty = !map || map.nodes.length === 0;
 
@@ -335,11 +355,24 @@ export class ZigbeeTreeCard extends LitElement {
           ? this.message('warn', t('old_map'))
           : nothing
       }
-      ${failed > 0 ? this.message('warn', i18n.plural('unanswered', failed)) : nothing}
       ${
         empty || !tree
           ? this.empty()
-          : html`${renderList(
+          : html`${renderSummary(
+              {
+                i18n,
+                open: this.openProblem,
+                toggle: (kind) => this.toggleProblem(kind),
+                show: (id) => void this.showDevice(id),
+              },
+              findProblems(tree, this.data, {
+                now,
+                staleAfter: this.config.stale_after,
+                batteryLow: this.config.battery_low,
+                thresholds: this.config.thresholds,
+              }),
+            )}
+            ${renderList(
               {
                 i18n,
                 now,
@@ -347,6 +380,7 @@ export class ZigbeeTreeCard extends LitElement {
                 thresholds: this.config.thresholds,
                 data: this.data,
                 collapsed: this.collapsed,
+                found: this.found,
                 toggle: (id) => this.toggle(id),
                 open: (entityId) => this.openEntity(entityId),
               },
@@ -363,6 +397,7 @@ export class ZigbeeTreeCard extends LitElement {
 
   static override styles = [
     listStyles,
+    summaryStyles,
     css`
       :host {
         display: block;

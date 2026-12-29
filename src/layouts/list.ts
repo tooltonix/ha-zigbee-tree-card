@@ -3,6 +3,7 @@ import { repeat } from 'lit/directives/repeat.js';
 import type { DeviceData, DeviceKind } from '../ha/device-data';
 import type { Localizer } from '../i18n';
 import { batteryLevel } from '../model/battery';
+import { describeDevice } from '../model/insights';
 import { linkBars, linkLevel, type Thresholds } from '../model/link-quality';
 import type { MeshNode, MeshTree, TreeNode } from '../model/types';
 
@@ -13,6 +14,8 @@ export interface ListContext {
   thresholds: Thresholds;
   data: ReadonlyMap<string, DeviceData>;
   collapsed: ReadonlySet<string>;
+  /** The device that the user was led to. */
+  found: string | null;
   toggle(id: string): void;
   open(entityId: string): void;
 }
@@ -48,10 +51,6 @@ function deviceIcon(node: MeshNode, data: DeviceData | undefined): string {
   return node.type === 'router' ? 'mdi:router-wireless' : batteryIcon(data?.battery ?? null);
 }
 
-/** Link quality to show: the live value, else the one from the map. */
-const quality = (entry: TreeNode | null, data: DeviceData | undefined): number | null =>
-  data?.lqi ?? entry?.lqi ?? null;
-
 function row(
   ctx: ListContext,
   node: MeshNode,
@@ -62,19 +61,16 @@ function row(
   const { i18n } = ctx;
   const data = ctx.data.get(node.id);
   const coordinator = node.type === 'coordinator';
-  const lastSeen = data?.lastSeen ?? node.lastSeen;
-  const stale = lastSeen !== null && ctx.now - lastSeen > ctx.staleAfter * 3_600_000;
+  const { lastSeen, lqi, battery, stale, unavailable } = describeDevice(node, entry, data, ctx);
   const warning = coordinator
     ? null
-    : data?.unavailable
+    : unavailable
       ? i18n.t('unavailable')
       : stale
         ? i18n.t('stale')
         : null;
-  const lqi = quality(entry, data);
   const strength = linkLevel(lqi, ctx.thresholds);
   const bars = linkBars(lqi, ctx.thresholds);
-  const battery = data?.battery ?? null;
   const open = !ctx.collapsed.has(node.id);
   const entityId = data?.mainEntity;
 
@@ -142,7 +138,7 @@ function row(
     }
   `;
 
-  return html`<div class="row ${warning ? 'dim' : ''} ${children ? 'parent' : ''}">
+  return html`<div class="row ${warning ? 'dim' : ''} ${children ? 'parent' : ''} ${ctx.found === node.id ? 'found' : ''}">
     ${
       children
         ? html`<button
@@ -170,14 +166,15 @@ function row(
           >
             ${content}
           </button>`
-        : html`<div class="main">${content}</div>`
+        : html`<div class="main" tabindex="-1" data-focus="m:${node.id}">${content}</div>`
     }
   </div>`;
 }
 
 function branch(ctx: ListContext, entry: TreeNode): TemplateResult {
   const { node, children } = entry;
-  const level = linkLevel(quality(entry, ctx.data.get(node.id)), ctx.thresholds);
+  const { lqi } = describeDevice(node, entry, ctx.data.get(node.id), ctx);
+  const level = linkLevel(lqi, ctx.thresholds);
   return html`<li class=${level}>
     ${row(ctx, node, entry, children.length > 0)}
     ${
@@ -303,6 +300,13 @@ export const listStyles = css`
     padding: 0;
     cursor: pointer;
     border-radius: 8px;
+  }
+  .row.found {
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--primary-color, #03a9f4) 16%, transparent);
+  }
+  .main:focus {
+    outline: none;
   }
   button:focus-visible {
     outline: 2px solid var(--primary-color, #03a9f4);

@@ -18,7 +18,8 @@ Your Zigbee mesh on a Home Assistant dashboard, as a compact list for the phone.
 - Link quality as a number and as bars.
 - When each device was last seen, and the battery level of battery devices.
 - A warning for devices that are unavailable or not seen for a long time.
-- Routers that did not answer the scan.
+- A summary of problems at the top, such as unavailable devices, poor links and low batteries. Tap an entry to see the devices.
+- Routers that did not answer the scan, or only in part.
 - Devices without a usable link, under **No route reported**.
 
 Tap a device to open the Home Assistant details dialog of one of its entities. The card is available in English and German.
@@ -100,6 +101,7 @@ No option is required. You can also set these in the visual editor.
 | `show_scan` | `true` | Show the **Scan** button |
 | `base_topic` | `zigbee2mqtt` | Zigbee2MQTT base topic |
 | `stale_after` | `25` | Hours until a device counts as not seen for a long time |
+| `battery_low` | `20` | Percentage up to which a battery counts as low |
 | `thresholds.good` | `100` | Link quality from which a link is good |
 | `thresholds.weak` | `30` | Link quality from which a link is weak. Below it is poor. Must be lower than `good`. |
 | `language` | from Home Assistant | `en` or `de` |

@@ -114,7 +114,7 @@ test('MAP-5 TREE-4: a router that does not answer is marked', async ({ page }) =
   await ha.standIn('failed');
   await scanNow();
   const card = await openCard(page, 'admin');
-  await expect(card).toContainText('1 router did not answer the scan.');
+  await expect(card).toContainText('1 router did not answer');
   await expect(device(card, 'Kitchen counter plug').locator('.failed').first()).toHaveText(
     /No answer/,
   );

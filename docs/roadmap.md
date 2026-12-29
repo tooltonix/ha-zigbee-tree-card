@@ -29,7 +29,7 @@ Each version is usable on its own. Version 1.0 covers the [reference card](compa
 - [x] Mark a router whose answer contains duplicates as incomplete: it explains devices under **No route reported**
 - [ ] Search, filters, path highlighting
 - [ ] Device details
-- [ ] Problem summary
+- [x] Problem summary
 - [ ] Diagnosis in plain language
 - [ ] Failed router as the likely cause
 

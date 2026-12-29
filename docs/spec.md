@@ -95,7 +95,7 @@ Version 1.0 covers everything the most complete existing card offers and adds wh
 
 | ID | Requirement |
 |---|---|
-| INS-1 | A summary line counts problems, for example "2 weak links · 1 router did not answer". Tapping an entry sets the matching filter. With no problems, it says so. |
+| INS-1 | A summary counts problems: unavailable, not seen for a long time, routers without or with an incomplete answer, no route, poor links, low batteries. For example "2 poor links · 1 router did not answer". Weak links do not count, because every larger mesh has some. Tapping an entry lists its devices, and tapping a device leads to its row. With no problems, the card says so. From FIND-3 on, an entry also sets the matching filter. |
 | INS-2 | Changes since the previous scan: new, missing and moved devices, and links that changed level. |
 | INS-3 | For a router: how many devices hang on it, and which routers below it have no other reported link. End devices usually find a new parent, so the card must not claim they would fail. |
 | INS-4 | Export the map with invented names and addresses for bug reports. |
