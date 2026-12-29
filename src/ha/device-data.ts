@@ -14,7 +14,15 @@ export type DeviceKind =
   | 'plug'
   | 'thermometer';
 
+/** A measured value, for example 20.5 °C. */
+export interface Reading {
+  value: number;
+  unit: string;
+}
+
 export interface DeviceData {
+  temperature: Reading | null;
+  humidity: Reading | null;
   /** What the device is, judged by its entities. */
   kind: DeviceKind | null;
   battery: number | null;
@@ -48,6 +56,25 @@ const KINDS: [DeviceKind, string[]][] = [
   ['door', ['binary_sensor.door', 'binary_sensor.opening', 'binary_sensor.garage_door']],
   ['plug', ['switch', 'sensor.power']],
   ['thermometer', ['sensor.temperature', 'sensor.humidity']],
+];
+
+/**
+ * Which entity of a domain says most about a device. Without this, a climate sensor could be
+ * represented by its vapour pressure deficit, only because that comes first in the registry.
+ */
+const MAIN_CLASSES = [
+  'smoke',
+  'moisture',
+  'motion',
+  'occupancy',
+  'presence',
+  'window',
+  'door',
+  'opening',
+  'garage_door',
+  'temperature',
+  'humidity',
+  'power',
 ];
 
 const domainOf = (entityId: string): string => entityId.slice(0, entityId.indexOf('.'));
@@ -121,6 +148,8 @@ function read(
   states: Record<string, HassEntity | undefined>,
 ): DeviceData {
   const data: DeviceData = {
+    temperature: null,
+    humidity: null,
     kind: null,
     battery: null,
     batteryEntity: null,
@@ -132,7 +161,7 @@ function read(
   };
   let enabled = 0;
   let gone = 0;
-  let rank = DOMAINS.length;
+  let rank = Number.POSITIVE_INFINITY;
   const features = new Set<string>();
   for (const entry of entries) {
     const state = states[entry.entity_id];
@@ -143,10 +172,23 @@ function read(
     if (!entry.entity_category) {
       features.add(domain).add(`${domain}.${state.attributes.device_class}`);
     }
-    const order = DOMAINS.indexOf(domain);
-    if (order >= 0 && order < rank && !entry.entity_category && !entry.hidden_by) {
-      rank = order;
-      data.mainEntity = entry.entity_id;
+    const deviceClass = String(state.attributes.device_class);
+    if (DOMAINS.includes(domain) && !entry.entity_category && !entry.hidden_by) {
+      const place = MAIN_CLASSES.indexOf(deviceClass);
+      const order = DOMAINS.indexOf(domain) * 100 + (place < 0 ? MAIN_CLASSES.length : place);
+      if (order < rank) {
+        rank = order;
+        data.mainEntity = entry.entity_id;
+      }
+    }
+    if (
+      domain === 'sensor' &&
+      !entry.entity_category &&
+      (deviceClass === 'temperature' || deviceClass === 'humidity')
+    ) {
+      const value = number(state.state);
+      const unit = String(state.attributes.unit_of_measurement ?? '');
+      if (value !== null) data[deviceClass] ??= { value, unit };
     }
     if (entry.unique_id.endsWith('_linkquality_zigbee2mqtt')) {
       const lqi = number(state.state);
