@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.0](https://github.com/tooltonix/ha-zigbee-tree-card/compare/v0.3.0...v0.4.0) (2026-12-29)
+
+
+### Features
+
+* count with the active filters ([#25](https://github.com/tooltonix/ha-zigbee-tree-card/issues/25)) ([d4acc3e](https://github.com/tooltonix/ha-zigbee-tree-card/commit/d4acc3ec6ecda1f8c6ca9331bf3f685e813b83e3))
+* make the area and device type dropdowns as small as the chips ([#24](https://github.com/tooltonix/ha-zigbee-tree-card/issues/24)) ([3ed83ea](https://github.com/tooltonix/ha-zigbee-tree-card/commit/3ed83ea74ea30790df01381ec9ac983ee6804fe8))
+
 ## [0.3.0](https://github.com/tooltonix/ha-zigbee-tree-card/compare/v0.2.0...v0.3.0) (2026-12-29)
 
 
