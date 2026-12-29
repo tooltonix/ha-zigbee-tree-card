@@ -11,7 +11,16 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "skipLibCheck": true,
+    "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "include": ["src", "test", "demo", "vite.config.ts", "vitest.config.ts"]
+  "include": [
+    "src",
+    "test",
+    "demo",
+    "e2e",
+    "playwright.config.ts",
+    "vite.config.ts",
+    "vitest.config.ts"
+  ]
 }

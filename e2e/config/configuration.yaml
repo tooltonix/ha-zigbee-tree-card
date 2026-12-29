@@ -1,0 +1,9 @@
+# Without default_config, which would look for real devices on the network.
+homeassistant:
+  name: Test
+  unit_system: metric
+  time_zone: Europe/Berlin
+  packages: !include_dir_named packages
+frontend:
+config:
+history:
