@@ -484,9 +484,10 @@ describe('card', () => {
     await press('[data-focus="f:router"]');
     expect(query('[data-focus="f:end_device"]')?.getAttribute('aria-pressed')).toBe('false');
     expect(labels()).toEqual(['Coordinator', 'Plug']);
-    await press('[data-focus="f:weak"]');
-    expect(content()).toContain('No device passes these filters');
-    expect(labels()).toEqual([]);
+    // The only weak link belongs to an end device.
+    const weak = query('[data-focus="f:weak"]') as HTMLButtonElement;
+    expect(weak.textContent?.trim()).toBe('0 weak links');
+    expect(weak.disabled).toBe(true);
     // Closing the search resets the filters.
     await press('.search-toggle');
     expect(labels()).toHaveLength(4);
@@ -513,7 +514,7 @@ describe('card', () => {
     expect(await choose('kind', '')).toEqual([
       'All device types',
       'Plugs and switches (1)',
-      'Other (2)',
+      'Other (0)',
     ]);
     expect(content()).toContain('No device passes these filters');
     await choose('area', '*');
