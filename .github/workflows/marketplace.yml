@@ -1,0 +1,19 @@
+name: Marketplace
+
+# Not on pull requests yet: the check looks for the card in a release, so it can only pass
+# once version 0.1.0 is out.
+on:
+  workflow_call:
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: hacs/action@d556e736723344f83838d08488c983a15381059a # 22.5.0
+        with:
+          category: plugin
