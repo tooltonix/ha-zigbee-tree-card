@@ -47,7 +47,7 @@ Version 1.0 covers everything the most complete existing card offers and adds wh
 | ID | Requirement |
 |---|---|
 | SRC-1 | Zigbee2MQTT works for administrators without any YAML: the card receives the scan result directly and keeps it in the browser. |
-| SRC-2 | With the optional map sensor, Zigbee2MQTT also works for users without administrator rights, and all devices share one map. |
+| SRC-2 | With the optional map package (sensor, button, automation), Zigbee2MQTT also works for users without administrator rights, and all devices share one map. Read-only users see the map but no **Scan** button. |
 | SRC-3 | ZHA works for administrators, because Home Assistant restricts its network data to them. Other users see a short explanation. |
 | SRC-4 | If both networks exist, the header switches between them. Networks that are not set up are not offered. |
 
@@ -130,7 +130,7 @@ Rules for INS-5 to INS-7:
 
 | ID | Requirement |
 |---|---|
-| SAFE-1 | The only Home Assistant action the card calls is `mqtt.publish` to `<base_topic>/bridge/request/networkmap`. Everything else is read-only. |
+| SAFE-1 | The card calls at most one Home Assistant action, to request a scan: `input_button.press` on the configured scan button, or `mqtt.publish` to `<base_topic>/bridge/request/networkmap` for administrators without the package. Everything else is read-only. |
 | SAFE-2 | Device names are rendered as text, never as HTML. |
 | SAFE-3 | By default the card makes no requests to third parties. The battery library is the only exception and needs `battery_library: true`. There is no telemetry. |
 | A11Y-1 | All functions work by keyboard with a visible focus. Expand buttons expose `aria-expanded` and name the device. |
@@ -160,6 +160,7 @@ No option is required.
 | `networks` | list | detected | `z2m`, `zha` or both |
 | `view` | string | `list` | First layout: `list`, `tree` or `radial` |
 | `entity` | string | detected | Zigbee2MQTT map sensor, for users without administrator rights |
+| `scan_button` | string | `input_button.zigbee_map_scan` if it exists | Button that requests a scan |
 | `title` | string | "Zigbee mesh" (translated) | Card title |
 | `base_topic` | string | `zigbee2mqtt` | Zigbee2MQTT base topic, used by **Scan** |
 | `show_scan` | boolean | `true` | Show the **Scan** button |

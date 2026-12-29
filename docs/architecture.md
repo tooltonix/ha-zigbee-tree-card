@@ -15,47 +15,12 @@ flowchart LR
 
 The card has no backend. For Zigbee2MQTT it prefers the map sensor and otherwise subscribes to MQTT directly ([ADR 2](adr/0002-template-sensor-as-data-source.md)). All sources produce the same `NetworkMap`, and all layouts draw the same tree.
 
-## Network map sensor
+## Network map package
 
-Optional. Shipped as `examples/network-map.yaml`:
+Optional. [`examples/network-map.yaml`](../examples/network-map.yaml) contains a sensor that stores the map, a button and an automation that requests a scan.
 
-```yaml
-template:
-  - triggers:
-      - trigger: mqtt
-        topic: zigbee2mqtt/bridge/response/networkmap
-    conditions:
-      - condition: template
-        value_template: >-
-          {{ trigger.payload_json.status == 'ok'
-             and trigger.payload_json.data.type == 'raw' }}
-    sensor:
-      - name: Zigbee network map
-        unique_id: zigbee_tree_card_network_map
-        device_class: timestamp
-        state: "{{ now().isoformat() }}"
-        attributes:
-          schema: 1
-          nodes: >-
-            {% set ns = namespace(items=[]) %}
-            {% for n in trigger.payload_json.data.value.nodes %}
-              {% set ns.items = ns.items + [{
-                'id': n.ieeeAddr, 'name': n.friendlyName, 'type': n.type,
-                'last_seen': n.lastSeen | default(none),
-                'failed': n.failed | default([]) }] %}
-            {% endfor %}
-            {{ ns.items }}
-          links: >-
-            {% set ns = namespace(items=[]) %}
-            {% for l in trigger.payload_json.data.value.links %}
-              {% set ns.items = ns.items + [{
-                'source': l.source.ieeeAddr, 'target': l.target.ieeeAddr,
-                'lqi': l.lqi, 'relationship': l.relationship }] %}
-            {% endfor %}
-            {{ ns.items }}
-```
 
-This is a draft and must pass the end-to-end tests before it ships. Notes:
+Checked with Home Assistant 2026.12.4 and a simulated Zigbee2MQTT. It must also pass the end-to-end tests before it ships. Notes:
 
 - Trigger-based template sensors are restored with their attributes after a restart (MAP-7).
 - Large maps exceed the recorder's attribute limit. The README tells users to exclude this sensor from the recorder.
@@ -65,6 +30,16 @@ This is a draft and must pass the end-to-end tests before it ships. Notes:
 ## Scan request
 
 Topic `<base_topic>/bridge/request/networkmap`, payload `{"type": "raw", "routes": false}`. Routes are left out because they add one more request per router.
+
+Who may do what (tested with Home Assistant 2026.12.4):
+
+| | Administrator | User | Read-only user |
+|---|---|---|---|
+| Read the map sensor | yes | yes | yes |
+| Subscribe to MQTT | yes | no | no |
+| Call `mqtt.publish` | yes | no | no |
+| Script that publishes | yes | no; `script.turn_on` even reports success | no |
+| Button plus automation | yes | yes | no |
 
 ## Modules
 
@@ -124,14 +99,14 @@ This differs from the original card, which attaches each router through the stro
 
 ## Matching devices to entities
 
-Names and entity IDs are translated and editable, so they are not used for matching.
+Names and entity IDs are translated and editable, so they are not used for matching. `unique_id` is neither, but the frontend's `hass.entities` leaves it out. The card therefore loads `config/entity_registry/list` once and again when the registry changes.
 
 | Data | How it is found |
 |---|---|
 | Device | Device registry identifier `["mqtt", "zigbee2mqtt_<ieee address>"]` |
 | Battery | `device_class: battery` with unit `%` |
-| Link quality | Unit `lqi`; fallback: LQI from the map |
-| Last seen | `device_class: timestamp` and an entity ID or original name of `last_seen`; fallback: `last_seen` from the map |
+| Link quality | Entity registry `unique_id` ends with `_linkquality_zigbee2mqtt`; fallback: LQI from the map |
+| Last seen | Entity registry `unique_id` ends with `_last_seen_zigbee2mqtt`; fallback: `last_seen` from the map |
 | Area, model | Device registry |
 | Battery type | Battery Notes entity on the same device; optional library |
 | Main entity | First match by domain: climate, light, cover, lock, fan, switch, binary_sensor, sensor. Diagnostic and configuration entities are skipped. |
@@ -140,7 +115,7 @@ Zigbee2MQTT creates the link quality and last seen entities **disabled by defaul
 
 For ZHA, devices are matched by the registry identifier `["zha", "<ieee address>"]`.
 
-To verify in milestone 0: which registry fields a non-admin user receives, the unit of the link quality sensor, and a language-independent way to identify last seen. If the last one fails, the map value is used.
+All users, including read-only ones, can read the device and entity registries.
 
 ## Tooling
 
