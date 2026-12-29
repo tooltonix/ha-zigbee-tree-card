@@ -29,14 +29,15 @@ export function linkBars(lqi: number | null, thresholds = DEFAULT_THRESHOLDS): n
 
 /**
  * Cost of a link from 1 (strong) to 7 (poor), modelled on Zigbee's own link cost.
- * Provisional until it has been compared with real maps.
+ * Even steps: with a cliff at one value, the tree changed between scans of an unchanged mesh.
  */
 export function linkCost(lqi: number | null): number {
   if (!isKnown(lqi)) return 7;
-  if (lqi >= 150) return 1;
-  if (lqi >= 100) return 2;
-  if (lqi >= 70) return 3;
-  if (lqi >= 50) return 4;
-  if (lqi >= 30) return 5;
+  if (lqi >= 200) return 1;
+  if (lqi >= 165) return 2;
+  if (lqi >= 130) return 3;
+  if (lqi >= 95) return 4;
+  if (lqi >= 60) return 5;
+  if (lqi >= 30) return 6;
   return 7;
 }

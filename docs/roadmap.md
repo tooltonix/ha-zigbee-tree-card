@@ -4,11 +4,12 @@ Each version is usable on its own. Version 1.0 covers the [reference card](compa
 
 ## Milestone 0 – Prove the risky parts
 
-- [ ] Run the draft sensor against a real Zigbee2MQTT response
+- [x] Read real Zigbee2MQTT responses with the card's parser (2.14.4, three scans)
+- [ ] Run the map package against a real Zigbee2MQTT
 - [x] Check which registry data a non-admin user receives: devices and entities in full
 - [x] Check that a non-admin user can call `mqtt.publish`: no, a button and an automation work instead
 - [x] Confirm identification of link quality and last seen: by `unique_id`
-- [ ] Fix the link cost table using real maps
+- [x] Fix the link cost table using real maps
 - [x] Update the spec and ADRs with the results so far
 
 ## 0.1 – List
@@ -60,6 +61,8 @@ Each version is usable on its own. Version 1.0 covers the [reference card](compa
 
 ## Later
 
+- Mark a router whose answer contains duplicates as incomplete: it explains devices under **No route reported**
+- Check the link cost table against real routing tables (scan with `routes: true`)
 - Blueprints for notifications
 - Firmware updates shown at the device
 - Zigbee channel and possible overlap with Wi-Fi

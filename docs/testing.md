@@ -52,8 +52,8 @@ Tests wait for visible conditions, never for fixed times. The scan timeout is te
 ## Fixtures
 
 - `small.json`: coordinator, two routers, three end devices
-- `home.json`: 35 devices, modelled on a real home
-- `large.json`: 200 devices, generated
+- `home.json`: an invented home with 36 devices, written by `generate.ts`. It has the quirks of real answers, such as a router that leaves out two devices
+- 200 devices: generated in the test by the same script
 - `zha.json`: answer with routing tables
 - `failed-router.json`, `orphans.json`, `cyclic.json`, `malformed.json`
 
