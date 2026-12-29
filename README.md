@@ -2,7 +2,7 @@
 
 Your Zigbee mesh on a Home Assistant dashboard, as a compact list for the phone.
 
-> **Status:** early. Version 0.3 shows the list, explains problems and has search and filters. The Tree and Radial layouts come later, see the [roadmap](docs/roadmap.md).
+> **Status:** early. Version 0.4 shows the list, explains problems and has search and filters. The Tree and Radial layouts come later, see the [roadmap](docs/roadmap.md).
 
 **[Try the demo](https://tooltonix.github.io/ha-zigbee-tree-card/)** (all devices in it are invented)
 
