@@ -42,7 +42,13 @@ function problems(
       { source: 'sensor', target: 'plug', lqi: 60, relationship: 'child' },
     ],
   });
-  const limits = { now: NOW, staleAfter: 25, batteryLow: 20, thresholds: DEFAULT_THRESHOLDS };
+  const limits = {
+    now: NOW,
+    scannedAt: NOW,
+    staleAfter: 25,
+    batteryLow: 20,
+    thresholds: DEFAULT_THRESHOLDS,
+  };
   const devices = listDevices(tree, new Map(Object.entries(data)), limits);
   return findProblems(devices, limits).map(({ kind, items }) => [
     kind,

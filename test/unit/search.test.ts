@@ -41,6 +41,7 @@ const tree = buildTree({
 });
 const devices = listDevices(tree, new Map(), {
   now: 0,
+  scannedAt: null,
   staleAfter: 25,
   batteryLow: 20,
   thresholds: DEFAULT_THRESHOLDS,

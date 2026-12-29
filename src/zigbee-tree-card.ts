@@ -320,7 +320,8 @@ export class ZigbeeTreeCard extends LitElement {
       return;
     }
     const { stale_after: staleAfter, battery_low: batteryLow, thresholds } = this.config;
-    const limits = { now: Date.now(), staleAfter, batteryLow, thresholds };
+    const scannedAt = this.map?.scannedAt ?? null;
+    const limits = { now: Date.now(), scannedAt, staleAfter, batteryLow, thresholds };
     this.devices = listDevices(tree, this.data, limits);
     this.problems = diagnose(tree, this.devices, findProblems(this.devices, limits), batteryLow);
 
@@ -568,7 +569,11 @@ export class ZigbeeTreeCard extends LitElement {
       i18n,
       now,
       thresholds: this.config.thresholds,
-      device: describeDevice(node, entry, data, { now, staleAfter: this.config.stale_after }),
+      device: describeDevice(node, entry, data, {
+        now,
+        scannedAt: map?.scannedAt ?? null,
+        staleAfter: this.config.stale_after,
+      }),
       info,
       temperature: data?.temperature ?? null,
       humidity: data?.humidity ?? null,
@@ -711,6 +716,7 @@ export class ZigbeeTreeCard extends LitElement {
               {
                 i18n,
                 now,
+                scannedAt,
                 staleAfter: this.config.stale_after,
                 thresholds: this.config.thresholds,
                 data: this.data,

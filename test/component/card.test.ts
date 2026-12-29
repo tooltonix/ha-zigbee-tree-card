@@ -616,6 +616,16 @@ describe('card', () => {
     expect(unsubscribe).toHaveBeenCalled();
   });
 
+  it('ROW-4 does not call devices stale only because the map is old', async () => {
+    const { hass } = fakeHass();
+    const old = map(NOW - 48 * 3_600_000);
+    for (const node of old.attributes.nodes) node.last_seen = NOW - 49 * 3_600_000;
+    hass.states[SENSOR] = old;
+    await mount(hass);
+    expect(content()).not.toContain('not seen lately');
+    expect(content()).not.toContain('Not seen for a long time');
+  });
+
   it('MAP-6 explains a missing package or entity', async () => {
     await mount(fakeHass({ states: {} }).hass);
     expect(content()).toContain('install the map package');

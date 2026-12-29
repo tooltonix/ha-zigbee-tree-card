@@ -10,6 +10,7 @@ import type { MeshNode, MeshTree, TreeNode } from '../model/types';
 export interface ListContext {
   i18n: Localizer;
   now: number;
+  scannedAt: number | null;
   staleAfter: number;
   thresholds: Thresholds;
   data: ReadonlyMap<string, DeviceData>;
