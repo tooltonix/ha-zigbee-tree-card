@@ -1,0 +1,19 @@
+name: Feature request
+description: Suggest an improvement.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: The roadmap in the documentation lists what is already planned.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What do you want to achieve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: How could the card help?
+    validations:
+      required: true
