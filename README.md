@@ -18,7 +18,7 @@ Your Zigbee mesh on a Home Assistant dashboard, as a compact list for the phone.
 - Link quality as a number and as bars.
 - When each device was last seen, and the battery level of battery devices.
 - A warning for devices that are unavailable or not seen for a long time.
-- A summary of problems at the top, such as unavailable devices, poor links and low batteries. Tap an entry to see the devices.
+- A summary of problems at the top, such as unavailable devices, poor links and low batteries. Tap an entry to see the devices, with the likely cause and a next step.
 - Routers that did not answer the scan, or only in part.
 - Devices without a usable link, under **No route reported**.
 

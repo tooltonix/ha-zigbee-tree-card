@@ -18,6 +18,8 @@ export interface DeviceData {
   /** What the device is, judged by its entities. */
   kind: DeviceKind | null;
   battery: number | null;
+  /** There is a battery level, even if it is unknown right now. */
+  hasBattery: boolean;
   lqi: number | null;
   /** Milliseconds since the epoch. */
   lastSeen: number | null;
@@ -97,6 +99,7 @@ function read(
   const data: DeviceData = {
     kind: null,
     battery: null,
+    hasBattery: false,
     lqi: null,
     lastSeen: null,
     unavailable: false,
@@ -131,6 +134,7 @@ function read(
       state.attributes.unit_of_measurement === '%'
     ) {
       data.battery = number(state.state);
+      data.hasBattery = true;
     }
   }
   data.kind = KINDS.find(([, signs]) => signs.some((sign) => features.has(sign)))?.[0] ?? null;

@@ -30,8 +30,8 @@ Each version is usable on its own. Version 1.0 covers the [reference card](compa
 - [ ] Search, filters, path highlighting
 - [ ] Device details
 - [x] Problem summary
-- [ ] Diagnosis in plain language
-- [ ] Failed router as the likely cause
+- [x] Diagnosis in plain language
+- [x] Failed router as the likely cause
 
 ## 0.3 – Big screen
 
