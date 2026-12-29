@@ -626,6 +626,35 @@ describe('card', () => {
     expect(content()).not.toContain('Not seen for a long time');
   });
 
+  it('DET-1 stays closed after collapsing the branch', async () => {
+    await mount(fakeHass().hass);
+    const dialog = await openDetails('0x01');
+    action(dialog, 'Collapse branch')?.click();
+    await settle();
+    expect(dialog.open).toBe(false);
+  });
+
+  it('DET-1 closes the details if the card leaves the page', async () => {
+    await mount(fakeHass().hass);
+    await openDetails('0x01');
+    card.remove();
+    document.body.append(card);
+    await settle();
+    expect(query<HTMLDialogElement>('dialog')?.open).toBe(false);
+  });
+
+  it('DET-1 closes the details of a device that a new map no longer contains', async () => {
+    const { hass } = fakeHass();
+    await mount(hass);
+    const dialog = await openDetails('0x03');
+    const next = map(NOW);
+    next.attributes.nodes = next.attributes.nodes.filter(({ id }) => id !== '0x03');
+    card.hass = { ...hass, states: { ...hass.states, [SENSOR]: next } };
+    await settle();
+    expect(dialog.open).toBe(false);
+    expect(query('.selection')).toBeNull();
+  });
+
   it('MAP-6 explains a missing package or entity', async () => {
     await mount(fakeHass({ states: {} }).hass);
     expect(content()).toContain('install the map package');

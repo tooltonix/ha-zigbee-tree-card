@@ -135,6 +135,9 @@ export class ZigbeeTreeCard extends LitElement {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     clearInterval(this.clock);
+    // A dialog that leaves the page open comes back without its backdrop, in the middle of the card.
+    this.detailsOpen = false;
+    this.shadowRoot?.querySelector('dialog')?.close();
     clearTimeout(this.reload);
     clearTimeout(this.jump);
     this.stopLive();
@@ -254,6 +257,11 @@ export class ZigbeeTreeCard extends LitElement {
     else this.stopLive();
     this.map = mode === 'sensor' ? this.readSensor() : this.liveMap;
 
+    const known = this.map?.nodes.some(({ id }) => id === this.selected);
+    if (!known) this.detailsOpen = false;
+    // Without a map the selection waits: the sensor may only be unavailable for a moment.
+    if (this.map && !known) this.selected = null;
+
     // The tree only depends on the map and the sort locale.
     const { locale } = this.i18n;
     if (!this.map) this.tree = null;
@@ -274,7 +282,10 @@ export class ZigbeeTreeCard extends LitElement {
 
   protected override updated(): void {
     const dialog = this.shadowRoot?.querySelector('dialog');
-    if (this.detailsOpen && dialog && !dialog.open) dialog.showModal();
+    if (dialog && dialog.open !== this.detailsOpen) {
+      if (this.detailsOpen) dialog.showModal();
+      else dialog.close();
+    }
     if (!this.focused || this.shadowRoot?.activeElement) return;
     // Reordering a list can drop the focus.
     const target = [...(this.shadowRoot?.querySelectorAll<HTMLElement>('[data-focus]') ?? [])].find(
@@ -501,6 +512,8 @@ export class ZigbeeTreeCard extends LitElement {
 
   /** Dialogs of Home Assistant would open behind this one, so it closes first. */
   private leaveDetails(next: () => void): void {
+    // The close event comes later. An update before it must not open the dialog again.
+    this.detailsOpen = false;
     this.shadowRoot?.querySelector('dialog')?.close();
     next();
   }
