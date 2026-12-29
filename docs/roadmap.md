@@ -34,23 +34,29 @@ Each version is usable on its own. Version 1.0 covers the [reference card](compa
 - [x] Diagnosis in plain language
 - [x] Failed router as the likely cause
 
-## 0.3 – Big screen
+## 0.3 – Filters for everyday use
+
+- [x] Filters by area and kind of device
+- [x] Numbers on smaller filter chips, shorter labels for problems
+- [x] Temperature and humidity in the device details
+
+## 0.4 – Big screen
 
 - [ ] Tree and Radial layouts
 - [ ] Zoom, pan, fit to view, panel height
 
-## 0.4 – ZHA and batteries
+## 0.5 – ZHA and batteries
 
 - [ ] ZHA source with real routes, network switch
 - [ ] Battery types
 
-## 0.5 – Insights
+## 0.6 – Insights
 
 - [ ] Changes since the previous scan (storage of the previous map: own ADR)
 - [ ] Router impact
 - [ ] Anonymised export
 
-## 0.6 – Improve the mesh
+## 0.7 – Improve the mesh
 
 - [ ] Suggestions for weak spots
 - [ ] Before/after comparison

@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.3.0](https://github.com/tooltonix/ha-zigbee-tree-card/compare/v0.2.0...v0.3.0) (2026-12-29)
+
+
+### Features
+
+* filter by area and kind of device ([#20](https://github.com/tooltonix/ha-zigbee-tree-card/issues/20)) ([bc02c41](https://github.com/tooltonix/ha-zigbee-tree-card/commit/bc02c41b0aef943f18d6cc0327efc9e811aaa6e5))
+* shorten the labels of the problem chips ([#21](https://github.com/tooltonix/ha-zigbee-tree-card/issues/21)) ([61e7a30](https://github.com/tooltonix/ha-zigbee-tree-card/commit/61e7a3070674ee4f0431caed1626e347ea980b0a))
+* show numbers on smaller filter chips ([#18](https://github.com/tooltonix/ha-zigbee-tree-card/issues/18)) ([c886783](https://github.com/tooltonix/ha-zigbee-tree-card/commit/c88678328033b9d225a89306ee2a8b513659a4bf))
+
+
+### Bug Fixes
+
+* represent climate sensors by temperature and humidity ([#19](https://github.com/tooltonix/ha-zigbee-tree-card/issues/19)) ([cb789fa](https://github.com/tooltonix/ha-zigbee-tree-card/commit/cb789fa71bff7e8386dc43cb1801e15243414c6e))
+
 ## [0.2.0](https://github.com/tooltonix/ha-zigbee-tree-card/compare/v0.1.0...v0.2.0) (2026-12-29)
 
 
