@@ -82,6 +82,7 @@ Version 1.0 covers everything the most complete existing card offers and adds wh
 | FIND-2 | Selecting a device highlights its path to the coordinator and fades the rest. The text of faded rows stays readable. |
 | FIND-3 | Filters: routers, end devices, weak links and most hops. Each shows its number, and they can be combined. An open entry of the problem summary (INS-1) filters too, which covers no route reported, unavailable, low battery and the other problems. Matching devices stay visible together with their path. |
 | FIND-4 | Esc, or a visible **Clear** button, resets selection, search and filters. |
+| FIND-5 | Two dropdowns filter by area and by kind of device (ROW-1). They offer only what occurs in the mesh, with the number of devices, and combine with the other filters. |
 
 ### Device details
 

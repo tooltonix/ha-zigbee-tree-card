@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { buildTree } from '../../src/model/build-tree';
 import { listDevices } from '../../src/model/insights';
 import { DEFAULT_THRESHOLDS } from '../../src/model/link-quality';
-import { applyFilters, countFilters, type Filter, search, withPaths } from '../../src/model/search';
+import {
+  applyFilters,
+  choices,
+  countFilters,
+  type Filter,
+  search,
+  withPaths,
+} from '../../src/model/search';
 import type { NodeType } from '../../src/model/types';
 
 const node = (id: string, type: NodeType) => ({
@@ -76,6 +83,16 @@ describe('filters', () => {
       far: 2,
     });
     expect(countFilters([], DEFAULT_THRESHOLDS).far).toBe(0);
+  });
+
+  it('FIND-5: offers the values that occur, with their number', () => {
+    const rooms: Record<string, string> = { Lamp: 'b', Plug: 'a', Button: 'b' };
+    const label = (value: string) => ({ a: 'Zoo', b: 'Ämter' })[value] ?? 'No area';
+    expect(choices(devices, (id) => rooms[id] ?? '', label, 'de')).toEqual([
+      { value: 'b', label: 'Ämter', count: 2 },
+      { value: 'a', label: 'Zoo', count: 1 },
+      { value: '', label: 'No area', count: 1 },
+    ]);
   });
 
   it('FIND-3: combines filters', () => {
