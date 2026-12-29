@@ -28,8 +28,22 @@ describe('Zigbee2MQTT source', () => {
     expect(live).toEqual({
       scannedAt: 1_000,
       nodes: [
-        { id: '0x1', name: 'Stick', type: 'coordinator', lastSeen: 5, scanFailed: false },
-        { id: '0x2', name: 'Plug', type: 'router', lastSeen: null, scanFailed: true },
+        {
+          id: '0x1',
+          name: 'Stick',
+          type: 'coordinator',
+          lastSeen: 5,
+          scanFailed: false,
+          incomplete: false,
+        },
+        {
+          id: '0x2',
+          name: 'Plug',
+          type: 'router',
+          lastSeen: null,
+          scanFailed: true,
+          incomplete: false,
+        },
       ],
       links: [{ source: '0x2', target: '0x1', lqi: 90, relationship: 'child' }],
     });
@@ -58,9 +72,25 @@ describe('Zigbee2MQTT source', () => {
       0,
     );
     expect(map?.nodes).toEqual([
-      { id: '0x3', name: '0x3', type: 'end_device', lastSeen: null, scanFailed: false },
+      {
+        id: '0x3',
+        name: '0x3',
+        type: 'end_device',
+        lastSeen: null,
+        scanFailed: false,
+        incomplete: false,
+      },
     ]);
     expect(map?.links).toEqual([{ source: '0x3', target: '0x4', lqi: null, relationship: 'none' }]);
+  });
+
+  it('MAP-10: marks a router that lists a neighbour twice', () => {
+    const link = (source: string, target: string) => ({ source, target, lqi: 90, relationship: 2 });
+    const nodes = ['0x1', '0x2', '0x3'].map((id) => ({ id, name: id, type: 'Router' }));
+    // Both directions of a link are two reports by two routers, not a duplicate.
+    const links = [link('0x1', '0x2'), link('0x2', '0x1'), link('0x3', '0x2'), link('0x3', '0x2')];
+    const marked = parseMapSensor('unknown', { nodes, links })?.nodes.filter((n) => n.incomplete);
+    expect(marked?.map((node) => node.id)).toEqual(['0x2']);
   });
 
   it('MAP-6: reports no map for a sensor that has none yet', () => {

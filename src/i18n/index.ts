@@ -12,7 +12,8 @@ const DAY = 24 * HOUR;
 export interface Localizer {
   locale: string;
   t(key: Key, params?: Params): string;
-  plural(key: 'unanswered', count: number): string;
+  plural(key: 'unanswered' | 'partial', count: number, params?: Params): string;
+  list(items: string[]): string;
   number(value: number): string;
   percent(value: number): string;
   relative(then: number, now: number): string;
@@ -46,14 +47,17 @@ export function localizer(language: string, timeFormat?: string): Localizer {
     ...(timeFormat === '12' ? { hour12: true } : {}),
     ...(timeFormat === '24' ? { hourCycle: 'h23' as const } : {}),
   });
+  const lists = new Intl.ListFormat(locale);
   const plurals = new Intl.PluralRules(locale);
   return {
     locale,
     t,
-    plural: (key, count) =>
+    plural: (key, count, params) =>
       t(`${key}_${plurals.select(count) === 'one' ? 'one' : 'other'}`, {
+        ...params,
         count: numbers.format(count),
       }),
+    list: (items) => lists.format(items),
     number: (value) => numbers.format(value),
     percent: (value) => percents.format(value / 100),
     relative: (then, now) => {

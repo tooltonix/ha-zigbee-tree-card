@@ -18,6 +18,7 @@ describe('languages', () => {
     const i18n = localizer('de');
     expect(i18n.plural('unanswered', 1)).toContain('1 Router hat');
     expect(i18n.plural('unanswered', 2)).toContain('haben');
+    expect(i18n.plural('partial', 2, { names: i18n.list(['A', 'B']) })).toContain('A und B haben');
     expect(i18n.percent(18)).toMatch(/18\s%/);
     expect(i18n.number(5)).toBe('5');
     const now = 10 * 86_400_000;

@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { buildTree } from '../../src/model/build-tree';
-import type { MeshTree, TreeNode } from '../../src/model/types';
+import type { MeshTree, NetworkMap, TreeNode } from '../../src/model/types';
 import { parseNetworkMapResponse } from '../../src/sources/zigbee2mqtt';
 import { HOME, largeHome, networkMap } from '../fixtures/generate';
 import home from '../fixtures/home.json';
 
-const read = (response: unknown): MeshTree => {
+const parse = (response: unknown): NetworkMap => {
   const map = parseNetworkMapResponse(JSON.stringify(response), 0);
   if (!map) throw new Error('not a map');
-  return buildTree(map, 'en');
+  return map;
 };
+const read = (response: unknown): MeshTree => buildTree(parse(response), 'en');
 const flat = (entry: TreeNode): TreeNode[] => [entry, ...entry.children.flatMap(flat)];
 const find = (tree: MeshTree, name: string): TreeNode | undefined =>
   tree.root ? flat(tree.root).find((entry) => entry.node.name === name) : undefined;
@@ -53,6 +54,15 @@ describe('an invented home with 36 devices', () => {
       'Skylight contact',
       'Studio window contact',
     ]);
+  });
+
+  it('MAP-10: knows which router left them out', () => {
+    const incomplete = (response: unknown): string[] =>
+      parse(response)
+        .nodes.filter((node) => node.incomplete)
+        .map((node) => node.name);
+    expect(incomplete(home)).toEqual(['Studio desk plug']);
+    expect(incomplete(networkMap(HOME))).toEqual([]);
   });
 
   it('TREE-4: finds a place for all devices if every answer is complete', () => {
