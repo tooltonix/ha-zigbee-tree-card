@@ -57,6 +57,8 @@
   "cause_busy": "Wahrscheinlich war er gerade beschäftigt. Scanne noch einmal.",
   "cause_twice": "Wahrscheinlich hat er einen Teil seiner Antwort doppelt geschickt. Deshalb können Geräte in dieser Karte fehlen. Scanne noch einmal.",
   "cause_none": "Keine wahrscheinliche Ursache gefunden.",
+  "temperature": "Temperatur",
+  "humidity": "Luftfeuchte",
   "area": "Bereich",
   "model": "Modell",
   "parent": "Verbunden über",

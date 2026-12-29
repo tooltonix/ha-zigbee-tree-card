@@ -509,6 +509,8 @@ export class ZigbeeTreeCard extends LitElement {
       thresholds: this.config.thresholds,
       device: describeDevice(node, entry, data, { now, staleAfter: this.config.stale_after }),
       info,
+      temperature: data?.temperature ?? null,
+      humidity: data?.humidity ?? null,
       parent: map?.nodes.find(({ id }) => id === parentId)?.name ?? null,
       causes: this.problems.flatMap(({ findings, covered }) =>
         [...findings, ...covered]

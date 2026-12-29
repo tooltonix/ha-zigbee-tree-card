@@ -59,6 +59,30 @@ describe('device data', () => {
     });
   });
 
+  it('DET-1 represents a climate sensor by its temperature, not by a derived value', () => {
+    const data = read([entry('sensor.vpd'), entry('sensor.h'), entry('sensor.t')], {
+      'sensor.vpd': state('0.97', { device_class: 'pressure', unit_of_measurement: 'kPa' }),
+      'sensor.h': state('58.2', { device_class: 'humidity', unit_of_measurement: '%' }),
+      'sensor.t': state('20.5', { device_class: 'temperature', unit_of_measurement: '°C' }),
+    });
+    expect(data).toMatchObject({
+      mainEntity: 'sensor.t',
+      temperature: { value: 20.5, unit: '°C' },
+      humidity: { value: 58.2, unit: '%' },
+    });
+  });
+
+  it('DET-1 has no reading for an unavailable or internal value', () => {
+    const data = read(
+      [entry('sensor.t'), entry('sensor.chip', { entity_category: 'diagnostic' })],
+      {
+        'sensor.t': state('unavailable', { device_class: 'temperature' }),
+        'sensor.chip': state('41', { device_class: 'temperature', unit_of_measurement: '°C' }),
+      },
+    );
+    expect(data).toMatchObject({ temperature: null, humidity: null });
+  });
+
   it('ROW-3 leaves unusable values empty', () => {
     const data = read(
       [

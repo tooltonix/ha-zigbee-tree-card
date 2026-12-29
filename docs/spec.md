@@ -87,7 +87,7 @@ Version 1.0 covers everything the most complete existing card offers and adds wh
 
 | ID | Requirement |
 |---|---|
-| DET-1 | Details show model, area, hops, link quality, battery, last seen and parent, with buttons for the device page, more-info and collapsing the branch. On phones they open as a bottom sheet. |
+| DET-1 | Details show temperature and humidity if the device measures them, model, area, hops, link quality, battery, last seen and parent, with buttons for the device page, more-info and collapsing the branch. On phones they open as a bottom sheet. |
 | DET-2 | Battery type (for example `2× AA`) comes from Battery Notes entities if that integration is installed. Downloading its public library instead is possible but off by default (SAFE-3). |
 | DET-3 | The details of an unavailable device show its last known battery level with its age, taken from Home Assistant's history (ten days by default). |
 

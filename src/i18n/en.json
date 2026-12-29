@@ -57,6 +57,8 @@
   "cause_busy": "It was probably busy. Scan again.",
   "cause_twice": "It probably sent part of its answer twice, so devices can be missing from this map. Scan again.",
   "cause_none": "No likely cause found.",
+  "temperature": "Temperature",
+  "humidity": "Humidity",
   "area": "Area",
   "model": "Model",
   "parent": "Connected through",
