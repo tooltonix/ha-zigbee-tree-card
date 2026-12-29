@@ -15,6 +15,12 @@ Changes in behaviour update [docs/spec.md](docs/spec.md) in the same pull reques
 - Versions follow [Semantic Versioning](https://semver.org). Changing an option, the element name or the sensor schema incompatibly is a breaking change.
 - release-please prepares the changelog and version. Merging its pull request creates the tag and the release with the built file.
 
+## Repository rules
+
+The ruleset `protect-main` requires a pull request and three green checks: `check`, `e2e (2026.11)` and `e2e (2026.12)`. The names contain the Home Assistant versions of the test matrix. Whoever changes the matrix also changes the ruleset, otherwise pull requests wait for a check that never runs.
+
+GitHub does not start CI for pull requests that a workflow opened. Push a commit to the release pull request to start it.
+
 ## Code
 
 - Code, comments, documentation and issues are in English.
