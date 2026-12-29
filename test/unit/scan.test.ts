@@ -52,6 +52,17 @@ describe('scan state', () => {
     expect(scan.status).toBe('idle');
   });
 
+  it('SRC-2 ignores a failure of an earlier request during the next scan', async () => {
+    const scan = new Scan(vi.fn());
+    let reject: (error: Error) => void = () => {};
+    const first = scan.start(1, () => new Promise((_, no) => (reject = no)));
+    scan.disconnected();
+    await scan.start(1, ok);
+    reject(new Error('late'));
+    await first;
+    expect(scan.status).toBe('scanning');
+  });
+
   it('MAP-9 reports a lost connection only during a scan', async () => {
     const scan = new Scan(vi.fn());
     scan.disconnected();
