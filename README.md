@@ -36,7 +36,8 @@ Zigbee2MQTT comes first and ZHA follows, see the [roadmap](docs/roadmap.md).
 
 ## Before the first release
 
-This README still needs installation steps, screenshots, a link to a live demo and a troubleshooting section. 
+This README still needs installation steps, screenshots, a link to a live demo and a troubleshooting section.
+
 ## License
 
 [MIT](LICENSE)
