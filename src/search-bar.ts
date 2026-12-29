@@ -47,7 +47,11 @@ function dropdown(
     >
       <option value=${ALL} .selected=${chosen === null}>${i18n.t(`all_${name}`)}</option>
       ${options.map(
-        ({ value, label, count }) => html`<option value=${value} .selected=${chosen === value}>
+        ({ value, label, count }) => html`<option
+          value=${value}
+          .selected=${chosen === value}
+          ?disabled=${count === 0 && chosen !== value}
+        >
           ${label} (${i18n.number(count)})
         </option>`,
       )}
@@ -103,6 +107,7 @@ export function renderSearch(ctx: SearchContext): TemplateResult {
           class="chip filter"
           data-focus="f:${filter}"
           aria-pressed=${ctx.filters.has(filter) ? 'true' : 'false'}
+          ?disabled=${ctx.counts[filter] === 0 && !ctx.filters.has(filter)}
           @click=${() => ctx.toggle(filter)}
         >
           <span>${i18n.plural(`filter_${filter}`, ctx.counts[filter])}</span>
@@ -193,6 +198,10 @@ export const searchStyles = css`
   .filter span,
   .dropdown span {
     box-shadow: inset 0 0 0 1px var(--divider-color, #c7c7c7);
+  }
+  .filter:disabled {
+    opacity: 0.5;
+    cursor: default;
   }
   .filter[aria-pressed='true'] span,
   .dropdown.on span {

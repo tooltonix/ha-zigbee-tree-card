@@ -28,34 +28,48 @@ export function search(
 const mostHops = (devices: Device[]): number =>
   Math.max(0, ...devices.map(({ entry }) => entry?.hops ?? 0));
 
-/** The number on each filter: how many devices it finds alone, or the most hops. */
-export function countFilters(devices: Device[], thresholds: Thresholds): Record<Filter, number> {
-  const count = (filter: Filter): number =>
-    applyFilters(devices, new Set([filter]), thresholds).length;
-  return {
-    router: count('router'),
-    end_device: count('end_device'),
-    weak: count('weak'),
-    far: mostHops(devices),
-  };
+/** The filters with one more. Nothing is both a router and an end device. */
+export function withFilter(filters: ReadonlySet<Filter>, filter: Filter): Set<Filter> {
+  const result = new Set(filters).add(filter);
+  if (filter === 'router') result.delete('end_device');
+  if (filter === 'end_device') result.delete('router');
+  return result;
 }
 
-/** Devices that pass all filters. */
+/** Devices that pass all filters. "Most hops" looks at what the others leave. */
 export function applyFilters(
   devices: Device[],
   filters: ReadonlySet<Filter>,
   thresholds: Thresholds,
-): string[] {
-  const far = mostHops(devices);
-  const passes: Record<Filter, (device: Device) => boolean> = {
-    router: ({ node }) => node.type === 'router',
-    end_device: ({ node }) => node.type === 'end_device',
-    weak: ({ lqi }) => ['weak', 'poor'].includes(linkLevel(lqi, thresholds)),
-    far: ({ entry }) => entry !== null && entry.hops === far,
+): Device[] {
+  const rest = devices.filter(
+    ({ node, lqi }) =>
+      (!filters.has('router') || node.type === 'router') &&
+      (!filters.has('end_device') || node.type === 'end_device') &&
+      (!filters.has('weak') || ['weak', 'poor'].includes(linkLevel(lqi, thresholds))),
+  );
+  if (!filters.has('far')) return rest;
+  const far = mostHops(rest);
+  return rest.filter(({ entry }) => entry?.hops === far);
+}
+
+/**
+ * The number on each filter: how many devices are left with it and the active ones, or the most
+ * hops among them.
+ */
+export function countFilters(
+  devices: Device[],
+  active: ReadonlySet<Filter>,
+  thresholds: Thresholds,
+): Record<Filter, number> {
+  const left = (filter: Filter): Device[] =>
+    applyFilters(devices, withFilter(active, filter), thresholds);
+  return {
+    router: left('router').length,
+    end_device: left('end_device').length,
+    weak: left('weak').length,
+    far: mostHops(left('far')),
   };
-  return devices
-    .filter((device) => [...filters].every((filter) => passes[filter](device)))
-    .map(({ node }) => node.id);
 }
 
 export interface Choice {
@@ -64,21 +78,25 @@ export interface Choice {
   count: number;
 }
 
-/** The values that occur, with the number of devices, sorted by label. No value comes last. */
+/** The values that occur, sorted by label. No value comes last. */
 export function choices(
   devices: Device[],
   valueFor: (id: string) => string,
   labelFor: (value: string) => string,
+  /** How many of the devices with a value the other filters leave. */
+  countOf: (devices: Device[]) => number,
   locale: string,
 ): Choice[] {
-  const counts = new Map<string, number>();
-  for (const { node } of devices) {
-    const value = valueFor(node.id);
-    counts.set(value, (counts.get(value) ?? 0) + 1);
+  const groups = new Map<string, Device[]>();
+  for (const device of devices) {
+    const value = valueFor(device.node.id);
+    const group = groups.get(value);
+    if (group) group.push(device);
+    else groups.set(value, [device]);
   }
   const collator = new Intl.Collator(locale, { numeric: true, sensitivity: 'base' });
-  return [...counts]
-    .map(([value, count]) => ({ value, label: labelFor(value), count }))
+  return [...groups]
+    .map(([value, group]) => ({ value, label: labelFor(value), count: countOf(group) }))
     .sort(
       (a, b) =>
         Number(a.value === '') - Number(b.value === '') || collator.compare(a.label, b.label),
