@@ -78,9 +78,9 @@ Version 1.0 covers everything the most complete existing card offers and adds wh
 
 | ID | Requirement |
 |---|---|
-| FIND-1 | Search by name, area, model and battery type. It shows the number of matches, scrolls to the first and moves to the next with Enter. |
+| FIND-1 | Search by name, area and model, ignoring case and accents. It shows the number of matches, marks them, scrolls to the first and moves to the next with Enter or a button. Battery types follow with DET-2. |
 | FIND-2 | Selecting a device highlights its path to the coordinator and fades the rest. The text of faded rows stays readable. |
-| FIND-3 | Filters: routers, end devices, most hops, weak links, no route reported, unavailable, low battery. Matching devices stay visible together with their path. |
+| FIND-3 | Filters: routers, end devices, weak links and most hops. They can be combined. An open entry of the problem summary (INS-1) filters too, which covers no route reported, unavailable, low battery and the other problems. Matching devices stay visible together with their path. |
 | FIND-4 | Esc, or a visible **Clear** button, resets selection, search and filters. |
 
 ### Device details
@@ -95,7 +95,7 @@ Version 1.0 covers everything the most complete existing card offers and adds wh
 
 | ID | Requirement |
 |---|---|
-| INS-1 | A summary counts problems: unavailable, not seen for a long time, routers without or with an incomplete answer, no route, poor links, low batteries. For example "2 poor links · 1 router did not answer". Weak links do not count, because every larger mesh has some. Tapping an entry lists its devices, and tapping a device leads to its row. With no problems, the card says so. From FIND-3 on, an entry also sets the matching filter. |
+| INS-1 | A summary counts problems: unavailable, not seen for a long time, routers without or with an incomplete answer, no route, poor links, low batteries. For example "2 poor links · 1 router did not answer". Weak links do not count, because every larger mesh has some. Tapping an entry lists its devices, and tapping a device leads to its row. With no problems, the card says so. An open entry also filters the tree (FIND-3). |
 | INS-2 | Changes since the previous scan: new, missing and moved devices, and links that changed level. |
 | INS-3 | For a router: how many devices hang on it, and which routers below it have no other reported link. End devices usually find a new parent, so the card must not claim they would fail. |
 | INS-4 | Export the map with invented names and addresses for bug reports. |

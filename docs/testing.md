@@ -47,7 +47,7 @@ Journeys:
 
 ZHA has no simulated radio here. Its adapter is tested with recorded, anonymised `zha/devices` answers, and before each release by someone with a real ZHA network.
 
-Journey 10 belongs to a later version. The others run in `e2e/card.spec.ts`, together with axe and keyboard checks. They run in a phone-sized window. Visual screenshot comparisons do not exist yet.
+Journey 10 runs in the list only until the other layouts exist. All journeys run in `e2e/card.spec.ts`, together with axe and keyboard checks. They run in a phone-sized window. Visual screenshot comparisons do not exist yet.
 
 ```bash
 npm run build
