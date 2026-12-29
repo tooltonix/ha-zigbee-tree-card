@@ -14,6 +14,7 @@ Your Zigbee mesh on a Home Assistant dashboard, as a compact list for the phone.
 </picture>
 
 - Which router each device connects through. You can collapse and expand branches.
+- What kind of device it is, by its icon: plug, thermostat, thermometer, window, door and more.
 - Link quality as a number and as bars.
 - When each device was last seen, and the battery level of battery devices.
 - A warning for devices that are unavailable or not seen for a long time.
@@ -145,6 +146,8 @@ The card never starts a scan on its own. Only the **Scan** button does. During a
 **Devices under "No route reported".** The scan found no usable link for them. They may still work. A router can also answer a scan only in part. A new scan often helps.
 
 **"No answer" at a router.** This router did not answer the scan, so links can be missing. Check that it has power, then scan again.
+
+**A window contact has a door icon.** Zigbee2MQTT reports contacts as doors. Open the settings of the entity in Home Assistant and choose **Show as: Window**.
 
 **Link quality looks different from what you expect.** Radio chips measure it differently, so the numbers are not comparable between all devices. Adjust `thresholds` if needed.
 
