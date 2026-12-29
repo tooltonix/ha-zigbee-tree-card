@@ -1,0 +1,70 @@
+# Roadmap
+
+Each version is usable on its own. Version 1.0 covers the [reference card](comparison.md) completely.
+
+## Milestone 0 – Prove the risky parts
+
+- [ ] Run the draft sensor against a real Zigbee2MQTT response
+- [ ] Check which registry data a non-admin user receives
+- [ ] Check that a non-admin user can call `mqtt.publish`
+- [ ] Confirm unit and identification of link quality and last seen
+- [ ] Fix the link cost table using real maps
+- [ ] Update the spec and ADRs with the results
+
+## 0.1 – List
+
+- [ ] Project setup, CI, fixtures
+- [ ] Zigbee2MQTT with and without the map sensor
+- [ ] List with battery, last seen and link quality; collapsing; scan with all states
+- [ ] Failed-router hint, old-map warning
+- [ ] Visual editor, accessibility, English and German
+- [ ] README, demo on GitHub Pages, installable as a custom repository
+
+## 0.2 – Find and explain problems
+
+- [ ] Search, filters, path highlighting
+- [ ] Device details
+- [ ] Problem summary
+- [ ] Diagnosis in plain language
+- [ ] Failed router as the likely cause
+
+## 0.3 – Big screen
+
+- [ ] Tree and Radial layouts
+- [ ] Zoom, pan, fit to view, panel height
+
+## 0.4 – ZHA and batteries
+
+- [ ] ZHA source with real routes, network switch
+- [ ] Battery types, last known battery level
+
+## 0.5 – Insights
+
+- [ ] Changes since the previous scan (storage of the previous map: own ADR)
+- [ ] Router impact
+- [ ] Anonymised export
+
+## 0.6 – Improve the mesh
+
+- [ ] Suggestions for weak spots
+- [ ] Before/after comparison
+- [ ] Link quality by area
+
+## 1.0
+
+- [ ] Two weeks of use at home, replacing the original card
+- [ ] Feedback from at least three other installations, one of them with ZHA
+- [ ] Submission to the default catalog
+
+## Later
+
+- Blueprints for notifications
+- Firmware updates shown at the device
+- Zigbee channel and possible overlap with Wi-Fi
+- Pinned devices
+- Compact status card for an overview dashboard
+- Thread and Z-Wave
+
+## Definition of done
+
+A change is done when its tests name the requirement, CI is green, the documentation is updated and both languages are complete.

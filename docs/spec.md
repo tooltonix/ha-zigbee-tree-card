@@ -1,0 +1,197 @@
+# Specification
+
+Status: draft, 2026-12-28. Requirement IDs are stable; tests refer to them.
+
+## 1. Problem
+
+Zigbee2MQTT knows how the mesh is connected, but its map is a graph. Beyond about 20 devices a graph is hard to read on a phone. An indented list with one row per device stays readable at any size. On a large screen, a drawn tree gives a better overview, so the card offers both.
+
+Version 1.0 covers everything the most complete existing card offers and adds what is missing there. See the [feature comparison](comparison.md).
+
+## 2. Goals and non-goals
+
+**Goals**
+
+- One readable row per device at 320 px width, without horizontal scrolling.
+- Zigbee2MQTT and ZHA in one card.
+- With Zigbee2MQTT, works for every Home Assistant user, not only administrators.
+- Finds problems for the user instead of only drawing the mesh.
+- Independent of the Home Assistant language and of entity names.
+- Honest about missing or outdated data.
+
+**Non-goals for 1.0**
+
+- Free-form graph and floor plan views.
+- A separate battery list. Battery level appears at the device itself, and a filter shows low batteries within the mesh.
+- Controlling, pairing, renaming or removing devices.
+- Long-term history or statistics.
+- Notifications. A card runs only while its dashboard is open; blueprints may follow later.
+- deCONZ, Thread and Z-Wave.
+
+## 3. Requirements
+
+### Layouts
+
+| ID | Requirement |
+|---|---|
+| LAY-1 | **List** (default): an indented list with one row per device. |
+| LAY-2 | **Tree**: coordinator on the left, routers and their devices to the right. |
+| LAY-3 | **Radial**: coordinator in the centre, one ring per hop. |
+| LAY-4 | The header switches layouts. The choice is remembered per browser; `view` sets the first one. If browser storage is unavailable, the card still works. |
+| LAY-5 | Tree and Radial support zoom by wheel and pinch, panning, and **Fit to view**. They open with the coordinator visible. On touch screens, one finger still scrolls the page until the user activates the map. |
+| LAY-6 | The card fills a panel view. In other views, `height` applies to Tree and Radial; List grows with its content. |
+| LAY-7 | All layouts show the same parents, selection, search and filters. |
+
+### Networks
+
+| ID | Requirement |
+|---|---|
+| SRC-1 | Zigbee2MQTT works for administrators without any YAML: the card receives the scan result directly and keeps it in the browser. |
+| SRC-2 | With the optional map sensor, Zigbee2MQTT also works for users without administrator rights, and all devices share one map. |
+| SRC-3 | ZHA works for administrators, because Home Assistant restricts its network data to them. Other users see a short explanation. |
+| SRC-4 | If both networks exist, the header switches between them. Networks that are not set up are not offered. |
+
+### Tree structure
+
+
+| ID | Requirement |
+|---|---|
+| TREE-1 | The coordinator is the root. Routers and end devices are nested below their parent. |
+| TREE-2 | Within a level, routers come first, then end devices. Each group is sorted by name using the user's locale. |
+| TREE-3 | A node with children can be collapsed and expanded. Everything is expanded initially. The state lasts while the card is on screen. |
+| TREE-4 | Devices without a usable link appear under **No route reported**, never silently dropped. A short text explains that the device may still be working. |
+| TREE-5 | Malformed or cyclic links never cause an endless loop or an error card. |
+| TREE-6 | The card says that router positions are estimated, unless the network reported a real route. |
+
+### Device row
+
+| ID | Requirement |
+|---|---|
+| ROW-1 | A row shows an icon for the device type, the name, last seen, and link quality as a number plus bars. |
+| ROW-2 | A battery device also shows its battery level with an icon in the same row. Mains-powered devices show none. |
+| ROW-3 | Missing values are omitted or shown as "–". They are never shown as 0. |
+| ROW-4 | A device not seen for `stale_after` hours, or reported unavailable, is dimmed and carries a warning icon with text for screen readers. |
+| ROW-5 | Tapping a device selects it and opens its details (DET-1). |
+| ROW-6 | Connector lines use the colour of the child's link quality. Colour is never the only signal. |
+
+### Find and follow
+
+| ID | Requirement |
+|---|---|
+| FIND-1 | Search by name, area, model and battery type. It shows the number of matches, scrolls to the first and moves to the next with Enter. |
+| FIND-2 | Selecting a device highlights its path to the coordinator and fades the rest. |
+| FIND-3 | Filters: routers, end devices, most hops, weak links, no route reported, unavailable, low battery. Matching devices stay visible together with their path. |
+| FIND-4 | Esc, or a visible **Clear** button, resets selection, search and filters. |
+
+### Device details
+
+| ID | Requirement |
+|---|---|
+| DET-1 | Details show model, area, hops, link quality, battery, last seen and parent, with buttons for the device page, more-info and collapsing the branch. On phones they open as a bottom sheet. |
+| DET-2 | Battery type (for example `2× AA`) comes from Battery Notes entities if that integration is installed. Downloading its public library instead is possible but off by default (SAFE-3). |
+| DET-3 | An unavailable device shows its last known battery level with its age, taken from Home Assistant's history. |
+
+### Insights
+
+| ID | Requirement |
+|---|---|
+| INS-1 | A summary line counts problems, for example "2 weak links · 1 router did not answer". Tapping an entry sets the matching filter. With no problems, it says so. |
+| INS-2 | Changes since the previous scan: new, missing and moved devices, and links that changed level. |
+| INS-3 | For a router: how many devices hang on it, and which routers below it have no other reported link. End devices usually find a new parent, so the card must not claim they would fail. |
+| INS-4 | Export the map with invented names and addresses for bug reports. |
+| INS-5 | Plain-language diagnosis for a device that is unavailable, stale, weakly connected or without a reported route: likely causes, most likely first, and one next step for each. |
+| INS-6 | If a router is unavailable and at least two devices below it are too, the card shows one entry naming the router as the likely cause instead of separate warnings. |
+| INS-7 | Suggestions for weak spots, for example "Three devices in the bathroom have weak links. A mains-powered router nearby would probably help." A suggestion always names the data behind it. |
+| INS-8 | Before/after: keep a scan as a baseline, scan again, and see which links improved or got worse. |
+| INS-9 | Link quality by area: number of devices, weakest link and number of routers per area. Devices without an area form their own group. |
+
+Rules for INS-5 to INS-7:
+
+- Every rule is a pure function with its own tests. There is no AI and no network request.
+- Wording states likelihood ("probably"), never certainty.
+- With no matching rule, the card says that it found no likely cause. It does not guess.
+- Zigbee2MQTT reports a silent battery device as unavailable only after about a day by default, but a mains-powered one after minutes. When a router fails, the card therefore lists its battery devices as "possibly affected" until they are heard from again.
+
+### Map data
+
+| ID | Requirement |
+|---|---|
+| MAP-1 | The header shows when the map was last scanned, in the user's time format. |
+| MAP-2 | **Scan** requests a new map. The button shows progress and is disabled until a new map arrives or 180 s have passed. |
+| MAP-3 | After a timeout, a message says that no new map arrived. The old tree stays visible. |
+| MAP-4 | The card never starts a scan on its own. A scan makes the Zigbee network less responsive for up to about two minutes. |
+| MAP-5 | If routers did not answer the scan, the card says how many and marks each of them. This explains most entries under **No route reported**. |
+| MAP-6 | With no map yet, the card explains what to do instead of showing an empty box. |
+| MAP-7 | The last map survives a Home Assistant restart (with the map sensor). |
+| MAP-8 | A map older than seven days is flagged. |
+| MAP-9 | If the connection drops during a scan, the card says so and offers to scan again. With the map sensor, the result still arrives. |
+
+### Safety, accessibility and language
+
+| ID | Requirement |
+|---|---|
+| SAFE-1 | The only Home Assistant action the card calls is `mqtt.publish` to `<base_topic>/bridge/request/networkmap`. Everything else is read-only. |
+| SAFE-2 | Device names are rendered as text, never as HTML. |
+| SAFE-3 | By default the card makes no requests to third parties. The battery library is the only exception and needs `battery_library: true`. There is no telemetry. |
+| A11Y-1 | All functions work by keyboard with a visible focus. Expand buttons expose `aria-expanded` and name the device. |
+| A11Y-2 | Touch targets are at least 44 × 44 px. Automated checks find no WCAG 2.2 AA violations in light and dark themes. |
+| A11Y-3 | Animations respect `prefers-reduced-motion`. |
+| I18N-1 | English and German are included. Other languages fall back to English. |
+| I18N-2 | Dates, relative times and numbers use the platform's `Intl` functions. |
+
+### Performance
+
+| ID | Requirement |
+|---|---|
+| PERF-1 | The tree is recalculated only when the map changes. Unrelated state changes cause no re-render. |
+| PERF-2 | 200 devices render in under 100 ms on the CI runner, in every layout. |
+| PERF-3 | The bundle is at most 60 kB gzipped, including Lit. |
+
+## 4. Configuration
+
+```yaml
+type: custom:zigbee-tree-card
+```
+
+No option is required.
+
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `networks` | list | detected | `z2m`, `zha` or both |
+| `view` | string | `list` | First layout: `list`, `tree` or `radial` |
+| `entity` | string | detected | Zigbee2MQTT map sensor, for users without administrator rights |
+| `title` | string | "Zigbee mesh" (translated) | Card title |
+| `base_topic` | string | `zigbee2mqtt` | Zigbee2MQTT base topic, used by **Scan** |
+| `show_scan` | boolean | `true` | Show the **Scan** button |
+| `height` | number or string | `auto` | Height of Tree and Radial in px, or `auto` |
+| `wheel_zoom` | boolean | `true` | Mouse wheel zooms Tree and Radial |
+| `language` | string | from Home Assistant | Override the language |
+| `battery_low` | number | `20` | Percentage at or below which a battery is low |
+| `battery_library` | boolean | `false` | Download battery types from the public Battery Notes library |
+| `stale_after` | number | `25` | Hours until a device counts as stale |
+| `thresholds.good` | number | `100` | Link quality from which a link is good |
+| `thresholds.weak` | number | `30` | Link quality from which a link is weak; below is poor |
+
+- All options are editable in the dashboard's visual editor.
+- Invalid values (for example `weak` above `good`) raise a clear configuration error.
+- `base_topic` rejects the MQTT wildcards `+` and `#`.
+
+## 5. Link quality
+
+| Level | Default range | Bars |
+|---|---|---|
+| Good | 100–255 | 3, or 4 from 150 |
+| Weak | 30–99 | 2 |
+| Poor | 1–29 | 1 |
+| Unknown | no value, or 0 | 0 |
+
+If `thresholds.good` is above 150, the fourth bar starts at that value. Link quality is not comparable between radio chips, so the thresholds are configurable and the documentation must say so.
+
+The current link quality sensor wins over the value stored in the map. The map value is the fallback.
+
+## 6. Acceptance for 1.0
+
+- Every requirement above has at least one automated test that names its ID.
+- Every row of the [feature comparison](comparison.md) is done or listed there as open.
+- A new user gets from installation to a visible tree using only the README.
+- The card has run for two weeks in the author's own home (35 devices) without a wrong parent caused by the card.
