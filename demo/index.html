@@ -34,6 +34,45 @@
         font-family: Roboto, system-ui, sans-serif;
         background: var(--primary-background-color);
       }
+      #bar {
+        max-width: 560px;
+        margin: 0 auto 8px;
+        font-size: 14px;
+        color: var(--primary-text-color);
+      }
+      #bar[hidden] {
+        display: none;
+      }
+      #bar p {
+        margin: 4px 0;
+      }
+      #bar nav {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        column-gap: 16px;
+      }
+      #bar [role='group'] {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      #bar a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 44px;
+        min-height: 44px;
+        color: inherit;
+      }
+      #bar a[aria-current] {
+        font-weight: 700;
+        text-decoration: none;
+      }
+      #bar a:focus-visible {
+        outline: 2px solid var(--primary-color);
+        outline-offset: -2px;
+      }
       #frame {
         max-width: 560px;
         margin: 0 auto;
@@ -41,7 +80,9 @@
     </style>
   </head>
   <body>
-    <div id="frame"></div>
+    <header id="bar"></header>
+    <main id="frame"></main>
     <script type="module" src="./hass-stub.ts"></script>
+    <script type="module" src="./bar.ts"></script>
   </body>
 </html>

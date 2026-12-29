@@ -60,6 +60,10 @@ Start with a fresh instance each time, because the setup creates the users. `HA_
 
 Tests wait for visible conditions, never for fixed times. The scan timeout is tested with a fake clock.
 
+## README screenshots
+
+`npm run build:demo && node scripts/screenshots.mjs` writes `docs/images/list-light.png` and `list-dark.png` from the demo. Set `CHROMIUM_PATH` to use an installed Chromium.
+
 ## Fixtures
 
 - `small.json`: coordinator, two routers, three end devices
@@ -75,7 +79,7 @@ Fixtures use invented names and addresses. Never commit a real network map.
 | Trigger | Jobs |
 |---|---|
 | Push | Type check, lint, unit, property and component tests, build, bundle size |
-| Pull request | All of the above, end-to-end on the minimum and the current stable Home Assistant, Marketplace validation (`hacs/action`) |
+| Pull request | All of the above, end-to-end on the minimum and the current stable Home Assistant, build of the demo. Marketplace validation (`hacs/action`) needs a release, so it runs weekly and after each release |
 | Weekly | End-to-end against the Home Assistant beta; a failure opens an issue |
 
 Coverage must be at least 95 % of branches in `src/model`, `src/sources` and `src/config.ts`. There is no overall coverage target, because it rewards the wrong tests.
