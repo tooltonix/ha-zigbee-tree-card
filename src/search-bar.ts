@@ -32,22 +32,30 @@ function dropdown(
   chosen: string | null,
   choose: (value: string | null) => void,
 ): TemplateResult {
-  return html`<select
-    data-focus="d:${name}"
-    aria-label=${i18n.t(`by_${name}`)}
-    class=${chosen === null ? '' : 'on'}
-    @change=${(event: Event) => {
-      const { value } = event.target as HTMLSelectElement;
-      choose(value === ALL ? null : value);
-    }}
-  >
-    <option value=${ALL} .selected=${chosen === null}>${i18n.t(`all_${name}`)}</option>
-    ${options.map(
-      ({ value, label, count }) => html`<option value=${value} .selected=${chosen === value}>
-        ${label} (${i18n.number(count)})
-      </option>`,
-    )}
-  </select>`;
+  const label = i18n.t(`by_${name}`);
+  const current = options.find(({ value }) => value === chosen)?.label ?? label;
+  // The select lies invisibly on top of the chip: it keeps the list of the phone and its font
+  // size, while the chip is only as wide as its text.
+  return html`<div class="chip dropdown ${chosen === null ? '' : 'on'}">
+    <select
+      data-focus="d:${name}"
+      aria-label=${label}
+      @change=${(event: Event) => {
+        const { value } = event.target as HTMLSelectElement;
+        choose(value === ALL ? null : value);
+      }}
+    >
+      <option value=${ALL} .selected=${chosen === null}>${i18n.t(`all_${name}`)}</option>
+      ${options.map(
+        ({ value, label, count }) => html`<option value=${value} .selected=${chosen === value}>
+          ${label} (${i18n.number(count)})
+        </option>`,
+      )}
+    </select>
+    <span aria-hidden="true">
+      <b>${current}</b><ha-icon icon="mdi:chevron-down"></ha-icon>
+    </span>
+  </div>`;
 }
 
 export function renderSearch(ctx: SearchContext): TemplateResult {
@@ -87,6 +95,8 @@ export function renderSearch(ctx: SearchContext): TemplateResult {
       }
     </div>
     <div class="chips filters" role="group" aria-label=${i18n.t('filters')}>
+      ${dropdown(i18n, 'area', ctx.areas, ctx.area, ctx.chooseArea)}
+      ${dropdown(i18n, 'kind', ctx.kinds, ctx.kind, ctx.chooseKind)}
       ${FILTERS.map(
         (filter) => html`<button
           type="button"
@@ -98,10 +108,6 @@ export function renderSearch(ctx: SearchContext): TemplateResult {
           <span>${i18n.plural(`filter_${filter}`, ctx.counts[filter])}</span>
         </button>`,
       )}
-    </div>
-    <div class="dropdowns">
-      ${dropdown(i18n, 'area', ctx.areas, ctx.area, ctx.chooseArea)}
-      ${dropdown(i18n, 'kind', ctx.kinds, ctx.kind, ctx.chooseKind)}
     </div>
   </search>`;
 }
@@ -138,30 +144,39 @@ export const searchStyles = css`
     outline: 2px solid var(--primary-color, #03a9f4);
     outline-offset: -2px;
   }
-  .dropdowns {
+  .dropdown {
+    position: relative;
     display: flex;
-    gap: 8px;
-    margin-top: 4px;
+    align-items: center;
+    max-width: 100%;
   }
-  select {
-    flex: 1;
-    min-width: 0;
-    min-height: 44px;
-    box-sizing: border-box;
-    padding: 0 8px;
-    border: 1px solid var(--secondary-text-color, #5f6368);
-    border-radius: 12px;
-    font: inherit;
+  .dropdown select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
     /* Phones zoom in on smaller text. */
     font-size: 16px;
     color: var(--primary-text-color, #212121);
     background: var(--card-background-color, #fff);
+  }
+  .dropdown span {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    padding-right: 4px;
+    --mdc-icon-size: 18px;
+  }
+  .dropdown b {
+    overflow: hidden;
+    font-weight: inherit;
     text-overflow: ellipsis;
+    white-space: nowrap;
   }
-  select.on {
-    border: 2px solid var(--primary-color, #03a9f4);
-  }
-  select:focus-visible {
+  .dropdown select:focus-visible + span {
     outline: 2px solid var(--primary-color, #03a9f4);
     outline-offset: 2px;
   }
@@ -175,10 +190,12 @@ export const searchStyles = css`
   .filters {
     margin-top: 4px;
   }
-  .filter span {
+  .filter span,
+  .dropdown span {
     box-shadow: inset 0 0 0 1px var(--divider-color, #c7c7c7);
   }
-  .filter[aria-pressed='true'] span {
+  .filter[aria-pressed='true'] span,
+  .dropdown.on span {
     background: color-mix(in srgb, var(--primary-color, #03a9f4) 20%, transparent);
     box-shadow: inset 0 0 0 2px var(--primary-color, #03a9f4);
   }
