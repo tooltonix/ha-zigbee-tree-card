@@ -47,7 +47,7 @@ Version 1.0 covers everything the most complete existing card offers and adds wh
 | ID | Requirement |
 |---|---|
 | SRC-1 | Zigbee2MQTT works for administrators without any YAML: the card receives the scan result directly and keeps it in the browser. |
-| SRC-2 | With the optional map package (sensor, button, automation), Zigbee2MQTT also works for users without administrator rights, and all devices share one map. Read-only users see the map but no **Scan** button. |
+| SRC-2 | With the optional map package (sensor, button, automation), Zigbee2MQTT also works for users without administrator rights, and all devices share one map. Read-only users see the map; if they press **Scan**, a message says that they lack permission. |
 | SRC-3 | ZHA works for administrators, because Home Assistant restricts its network data to them. Other users see a short explanation. |
 | SRC-4 | If both networks exist, the header switches between them. Networks that are not set up are not offered. |
 
