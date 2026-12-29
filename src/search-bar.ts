@@ -1,6 +1,6 @@
 import { css, html, nothing, type TemplateResult } from 'lit';
 import type { Localizer } from './i18n';
-import { FILTERS, type Filter } from './model/search';
+import { type Choice, FILTERS, type Filter } from './model/search';
 
 export interface SearchContext {
   i18n: Localizer;
@@ -10,9 +10,44 @@ export interface SearchContext {
   current: number;
   filters: ReadonlySet<Filter>;
   counts: Record<Filter, number>;
+  areas: Choice[];
+  kinds: Choice[];
+  /** The chosen area and kind. Null: all. */
+  area: string | null;
+  kind: string | null;
   search(query: string): void;
   next(): void;
   toggle(filter: Filter): void;
+  chooseArea(area: string | null): void;
+  chooseKind(kind: string | null): void;
+}
+
+/** An empty value stands for devices without one, so "all" needs a value of its own. */
+const ALL = '*';
+
+function dropdown(
+  i18n: Localizer,
+  name: 'area' | 'kind',
+  options: Choice[],
+  chosen: string | null,
+  choose: (value: string | null) => void,
+): TemplateResult {
+  return html`<select
+    data-focus="d:${name}"
+    aria-label=${i18n.t(`by_${name}`)}
+    class=${chosen === null ? '' : 'on'}
+    @change=${(event: Event) => {
+      const { value } = event.target as HTMLSelectElement;
+      choose(value === ALL ? null : value);
+    }}
+  >
+    <option value=${ALL} .selected=${chosen === null}>${i18n.t(`all_${name}`)}</option>
+    ${options.map(
+      ({ value, label, count }) => html`<option value=${value} .selected=${chosen === value}>
+        ${label} (${i18n.number(count)})
+      </option>`,
+    )}
+  </select>`;
 }
 
 export function renderSearch(ctx: SearchContext): TemplateResult {
@@ -64,6 +99,10 @@ export function renderSearch(ctx: SearchContext): TemplateResult {
         </button>`,
       )}
     </div>
+    <div class="dropdowns">
+      ${dropdown(i18n, 'area', ctx.areas, ctx.area, ctx.chooseArea)}
+      ${dropdown(i18n, 'kind', ctx.kinds, ctx.kind, ctx.chooseKind)}
+    </div>
   </search>`;
 }
 
@@ -98,6 +137,33 @@ export const searchStyles = css`
   input:focus-visible {
     outline: 2px solid var(--primary-color, #03a9f4);
     outline-offset: -2px;
+  }
+  .dropdowns {
+    display: flex;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  select {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    box-sizing: border-box;
+    padding: 0 8px;
+    border: 1px solid var(--secondary-text-color, #5f6368);
+    border-radius: 12px;
+    font: inherit;
+    /* Phones zoom in on smaller text. */
+    font-size: 16px;
+    color: var(--primary-text-color, #212121);
+    background: var(--card-background-color, #fff);
+    text-overflow: ellipsis;
+  }
+  select.on {
+    border: 2px solid var(--primary-color, #03a9f4);
+  }
+  select:focus-visible {
+    outline: 2px solid var(--primary-color, #03a9f4);
+    outline-offset: 2px;
   }
   .count {
     font-size: 13px;
