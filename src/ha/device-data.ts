@@ -37,6 +37,9 @@ export interface DeviceData {
 }
 
 const PREFIX = 'zigbee2mqtt_';
+/** Zigbee2MQTT builds a unique ID from address, value and its base topic, which can be changed. */
+const LINK_QUALITY = /^[^_]+_linkquality_/;
+const LAST_SEEN = /^[^_]+_last_seen_/;
 const DOMAINS = ['climate', 'light', 'cover', 'lock', 'fan', 'switch', 'binary_sensor', 'sensor'];
 
 /**
@@ -190,10 +193,10 @@ function read(
       const unit = String(state.attributes.unit_of_measurement ?? '');
       if (value !== null) data[deviceClass] ??= { value, unit };
     }
-    if (entry.unique_id.endsWith('_linkquality_zigbee2mqtt')) {
+    if (LINK_QUALITY.test(entry.unique_id)) {
       const lqi = number(state.state);
       data.lqi = lqi !== null && lqi > 0 ? lqi : null;
-    } else if (entry.unique_id.endsWith('_last_seen_zigbee2mqtt')) {
+    } else if (LAST_SEEN.test(entry.unique_id)) {
       data.lastSeen = time(state.state);
     } else if (
       domain === 'sensor' &&

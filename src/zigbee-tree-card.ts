@@ -135,6 +135,9 @@ export class ZigbeeTreeCard extends LitElement {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     clearInterval(this.clock);
+    // A dialog that leaves the page open comes back without its backdrop, in the middle of the card.
+    this.detailsOpen = false;
+    this.shadowRoot?.querySelector('dialog')?.close();
     clearTimeout(this.reload);
     clearTimeout(this.jump);
     this.stopLive();
@@ -212,7 +215,11 @@ export class ZigbeeTreeCard extends LitElement {
         clearTimeout(this.reload);
         this.reload = setTimeout(() => this.loadRegistry(), 500);
       }, 'entity_registry_updated')
-      .catch(() => undefined);
+      .catch(() => {
+        // The next attempt subscribes again.
+        this.registryEvents = undefined;
+        return undefined;
+      });
   }
 
   private startLive(): void {
@@ -224,6 +231,7 @@ export class ZigbeeTreeCard extends LitElement {
     this.live = source;
     this.liveMap = loadCachedMap(this.config.base_topic);
     source.start().catch(() => {
+      if (this.live !== source) return;
       this.liveError = true;
       this.changed();
     });
@@ -242,7 +250,9 @@ export class ZigbeeTreeCard extends LitElement {
     const hass = this.hass;
     if (!hass || !this.isConnected) return;
     this.focused = this.shadowRoot?.activeElement?.getAttribute('data-focus') ?? null;
-    if (!this.registryRequested) this.loadRegistry();
+    // Changes during an interruption are not reported, and a request can fail because of it.
+    if (hass.connected === false) this.registryRequested = false;
+    else if (!this.registryRequested) this.loadRegistry();
 
     this.i18n = localizer(
       this.config.language ?? hass.locale?.language ?? hass.language ?? 'en',
@@ -253,6 +263,11 @@ export class ZigbeeTreeCard extends LitElement {
     if (mode === 'live') this.startLive();
     else this.stopLive();
     this.map = mode === 'sensor' ? this.readSensor() : this.liveMap;
+
+    const known = this.map?.nodes.some(({ id }) => id === this.selected);
+    if (!known) this.detailsOpen = false;
+    // Without a map the selection waits: the sensor may only be unavailable for a moment.
+    if (this.map && !known) this.selected = null;
 
     // The tree only depends on the map and the sort locale.
     const { locale } = this.i18n;
@@ -274,7 +289,10 @@ export class ZigbeeTreeCard extends LitElement {
 
   protected override updated(): void {
     const dialog = this.shadowRoot?.querySelector('dialog');
-    if (this.detailsOpen && dialog && !dialog.open) dialog.showModal();
+    if (dialog && dialog.open !== this.detailsOpen) {
+      if (this.detailsOpen) dialog.showModal();
+      else dialog.close();
+    }
     if (!this.focused || this.shadowRoot?.activeElement) return;
     // Reordering a list can drop the focus.
     const target = [...(this.shadowRoot?.querySelectorAll<HTMLElement>('[data-focus]') ?? [])].find(
@@ -301,6 +319,8 @@ export class ZigbeeTreeCard extends LitElement {
       }
       // In live mode the subscription must exist before the answer arrives.
       await this.live?.start();
+      this.liveError = false;
+      this.changed();
       return requestScan(call, this.config.base_topic);
     });
   }
@@ -320,7 +340,8 @@ export class ZigbeeTreeCard extends LitElement {
       return;
     }
     const { stale_after: staleAfter, battery_low: batteryLow, thresholds } = this.config;
-    const limits = { now: Date.now(), staleAfter, batteryLow, thresholds };
+    const scannedAt = this.map?.scannedAt ?? null;
+    const limits = { now: Date.now(), scannedAt, staleAfter, batteryLow, thresholds };
     this.devices = listDevices(tree, this.data, limits);
     this.problems = diagnose(tree, this.devices, findProblems(this.devices, limits), batteryLow);
 
@@ -500,6 +521,8 @@ export class ZigbeeTreeCard extends LitElement {
 
   /** Dialogs of Home Assistant would open behind this one, so it closes first. */
   private leaveDetails(next: () => void): void {
+    // The close event comes later. An update before it must not open the dialog again.
+    this.detailsOpen = false;
     this.shadowRoot?.querySelector('dialog')?.close();
     next();
   }
@@ -568,7 +591,11 @@ export class ZigbeeTreeCard extends LitElement {
       i18n,
       now,
       thresholds: this.config.thresholds,
-      device: describeDevice(node, entry, data, { now, staleAfter: this.config.stale_after }),
+      device: describeDevice(node, entry, data, {
+        now,
+        scannedAt: map?.scannedAt ?? null,
+        staleAfter: this.config.stale_after,
+      }),
       info,
       temperature: data?.temperature ?? null,
       humidity: data?.humidity ?? null,
@@ -711,6 +738,7 @@ export class ZigbeeTreeCard extends LitElement {
               {
                 i18n,
                 now,
+                scannedAt,
                 staleAfter: this.config.stale_after,
                 thresholds: this.config.thresholds,
                 data: this.data,
