@@ -167,6 +167,7 @@ test('ROW-5 DET-1: the details of a device lead to more-info', async ({ page }) 
   const details = card.getByRole('dialog', { name: 'Kitchen climate sensor' });
   await expect(details).toContainText('Kitchen counter plug');
   await expect(details).toContainText('Invented');
+  await expect(details).toContainText('20.5 °C');
   await expect(details.getByRole('button', { name: 'Device page' })).toBeVisible();
   await details.getByRole('button', { name: 'More info' }).click();
   await expect(details).toBeHidden();

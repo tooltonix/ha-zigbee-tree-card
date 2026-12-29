@@ -1,6 +1,6 @@
 import { css, html, nothing, type TemplateResult } from 'lit';
 import type { LastBattery } from './ha/battery-history';
-import type { DeviceInfo } from './ha/device-data';
+import type { DeviceInfo, Reading } from './ha/device-data';
 import type { Localizer } from './i18n';
 import type { Device } from './model/insights';
 import { linkLevel, type Thresholds } from './model/link-quality';
@@ -11,6 +11,8 @@ export interface DetailsContext {
   thresholds: Thresholds;
   device: Device;
   info: DeviceInfo | undefined;
+  temperature: Reading | null;
+  humidity: Reading | null;
   parent: string | null;
   /** Likely causes of its problems, as finished sentences. */
   causes: string[];
@@ -42,7 +44,11 @@ export function renderDetails(ctx: DetailsContext): TemplateResult {
   const link = lqi === null ? '–' : `${i18n.number(lqi)} (${level})`;
   const seen =
     lastSeen === null ? '–' : `${i18n.relative(lastSeen, now)} (${i18n.dateTime(lastSeen)})`;
+  const reading = (value: Reading | null): string | null =>
+    value && `${i18n.number(value.value)} ${value.unit}`.trim();
   const facts: [string, string | null][] = [
+    [i18n.t('temperature'), reading(ctx.temperature)],
+    [i18n.t('humidity'), reading(ctx.humidity)],
     [i18n.t('area'), info?.area ?? null],
     [i18n.t('model'), info?.model ?? null],
     [i18n.t('parent'), coordinator ? null : (parent ?? i18n.t('unrouted'))],
