@@ -2,7 +2,7 @@
 
 Your Zigbee mesh on a Home Assistant dashboard: a compact list for the phone, a drawn tree or rings for the big screen.
 
-> **Status: specification.** There is no code and no release yet. Start with [docs/spec.md](docs/spec.md).
+> **Status: in development.** The list view works, but there is no release yet. Start with [docs/spec.md](docs/spec.md).
 
 The card answers these questions at a glance:
 

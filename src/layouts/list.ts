@@ -1,0 +1,400 @@
+import { css, html, nothing, type TemplateResult } from 'lit';
+import { repeat } from 'lit/directives/repeat.js';
+import type { DeviceData } from '../ha/device-data';
+import type { Localizer } from '../i18n';
+import { linkBars, linkLevel, type Thresholds } from '../model/link-quality';
+import type { MeshNode, MeshTree, TreeNode } from '../model/types';
+
+export interface ListContext {
+  i18n: Localizer;
+  now: number;
+  staleAfter: number;
+  thresholds: Thresholds;
+  data: ReadonlyMap<string, DeviceData>;
+  collapsed: ReadonlySet<string>;
+  toggle(id: string): void;
+  open(entityId: string): void;
+}
+
+/** Deeper levels are indented less, so that names stay readable on a phone. */
+const DEEP = 4;
+
+function batteryIcon(level: number | null): string {
+  if (level === null) return 'mdi:battery-unknown';
+  const step = Math.min(10, Math.max(0, Math.round(level / 10)));
+  if (step === 10) return 'mdi:battery';
+  return step === 0 ? 'mdi:battery-outline' : `mdi:battery-${step * 10}`;
+}
+
+const deviceIcon = (node: MeshNode, battery: number | null): string =>
+  node.type === 'coordinator'
+    ? 'mdi:usb-flash-drive'
+    : node.type === 'router'
+      ? 'mdi:router-wireless'
+      : batteryIcon(battery);
+
+/** Link quality to show: the live value, else the one from the map. */
+const quality = (entry: TreeNode | null, data: DeviceData | undefined): number | null =>
+  data?.lqi ?? entry?.lqi ?? null;
+
+function row(
+  ctx: ListContext,
+  node: MeshNode,
+  entry: TreeNode | null,
+  children: boolean,
+): TemplateResult {
+  const { i18n } = ctx;
+  const data = ctx.data.get(node.id);
+  const coordinator = node.type === 'coordinator';
+  const lastSeen = data?.lastSeen ?? node.lastSeen;
+  const stale = lastSeen !== null && ctx.now - lastSeen > ctx.staleAfter * 3_600_000;
+  const warning = coordinator
+    ? null
+    : data?.unavailable
+      ? i18n.t('unavailable')
+      : stale
+        ? i18n.t('stale')
+        : null;
+  const lqi = quality(entry, data);
+  const level = linkLevel(lqi, ctx.thresholds);
+  const bars = linkBars(lqi, ctx.thresholds);
+  const battery = data?.battery ?? null;
+  const open = !ctx.collapsed.has(node.id);
+  const entityId = data?.mainEntity;
+
+  const content = html`
+    <span class="icon"><ha-icon .icon=${deviceIcon(node, battery)} aria-hidden="true"></ha-icon></span>
+    <span class="text">
+      <span class="name">
+        ${
+          warning
+            ? html`<ha-icon class="warning" icon="mdi:alert" aria-hidden="true"></ha-icon
+                ><span class="sr">${warning}. </span>`
+            : nothing
+        }<span class="label" title=${node.name}>${node.name}</span>
+      </span>
+      <span class="meta">
+        <span class="sr">${i18n.t(node.type)}. </span>
+        ${coordinator ? html`<span aria-hidden="true">${i18n.t('coordinator')}</span>` : nothing}
+        ${
+          battery === null
+            ? nothing
+            : html`<span class="battery">
+                <ha-icon .icon=${batteryIcon(battery)} aria-hidden="true"></ha-icon>
+                <span class="sr">${i18n.t('battery')} </span>${i18n.percent(battery)}
+              </span>`
+        }
+        ${
+          coordinator
+            ? nothing
+            : html`<span class="seen">
+                <span class="sr">${i18n.t('last_seen')} </span>${
+                  lastSeen === null ? '–' : i18n.relative(lastSeen, ctx.now)
+                }
+              </span>`
+        }
+        ${
+          node.scanFailed
+            ? html`<span class="failed">
+                <ha-icon icon="mdi:help-circle-outline" aria-hidden="true"></ha-icon>
+                ${i18n.t('no_answer')}
+              </span>`
+            : nothing
+        }
+      </span>
+    </span>
+    ${
+      coordinator
+        ? nothing
+        : html`<span class="link ${level}">
+            <span class="sr">${i18n.t('link_quality')} </span>
+            <span class="lqi">${lqi === null ? '–' : i18n.number(lqi)}</span>
+            <span class="bars" aria-hidden="true">
+              ${[1, 2, 3, 4].map((bar) => html`<i class=${bar <= bars ? 'on' : ''}></i>`)}
+            </span>
+            <span class="sr">, ${i18n.t(`level_${level}`)}</span>
+          </span>`
+    }
+  `;
+
+  return html`<div class="row ${warning ? 'dim' : ''} ${children ? 'parent' : ''}">
+    ${
+      children
+        ? html`<button
+            type="button"
+            class="chevron"
+            data-focus="t:${node.id}"
+            aria-expanded=${open ? 'true' : 'false'}
+            aria-label=${i18n.t(open ? 'collapse' : 'expand', { name: node.name })}
+            @click=${() => ctx.toggle(node.id)}
+          >
+            <ha-icon
+              .icon=${open ? 'mdi:chevron-down' : 'mdi:chevron-right'}
+              aria-hidden="true"
+            ></ha-icon>
+          </button>`
+        : html`<span class="chevron"></span>`
+    }
+    ${
+      entityId
+        ? html`<button
+            type="button"
+            class="main"
+            data-focus="m:${node.id}"
+            @click=${() => ctx.open(entityId)}
+          >
+            ${content}
+          </button>`
+        : html`<div class="main">${content}</div>`
+    }
+  </div>`;
+}
+
+function branch(ctx: ListContext, entry: TreeNode): TemplateResult {
+  const { node, children } = entry;
+  const level = linkLevel(quality(entry, ctx.data.get(node.id)), ctx.thresholds);
+  return html`<li class=${level}>
+    ${row(ctx, node, entry, children.length > 0)}
+    ${
+      children.length > 0 && !ctx.collapsed.has(node.id)
+        ? html`<ul class=${entry.hops >= DEEP ? 'deep' : ''}>
+            ${repeat(
+              children,
+              (child) => child.node.id,
+              (child) => branch(ctx, child),
+            )}
+          </ul>`
+        : nothing
+    }
+  </li>`;
+}
+
+export function renderList(ctx: ListContext, tree: MeshTree): TemplateResult {
+  return html`
+    ${tree.root ? html`<ul class="tree">${branch(ctx, tree.root)}</ul>` : nothing}
+    ${
+      tree.unrouted.length > 0
+        ? html`<section>
+            <h3>${ctx.i18n.t('unrouted')}</h3>
+            <p>${ctx.i18n.t('unrouted_text')}</p>
+            <ul class="flat">
+              ${repeat(
+                tree.unrouted,
+                (node) => node.id,
+                (node) => html`<li>${row(ctx, node, null, false)}</li>`,
+              )}
+            </ul>
+          </section>`
+        : nothing
+    }
+  `;
+}
+
+export const listStyles = css`
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  ul ul {
+    --indent: 20px;
+    padding-left: var(--indent);
+  }
+  ul ul.deep {
+    --indent: 12px;
+  }
+  li {
+    position: relative;
+  }
+  /* The elbow leads from below the parent's chevron to this row. */
+  ul ul > li::before {
+    content: '';
+    position: absolute;
+    box-sizing: border-box;
+    left: calc(14px - var(--indent));
+    top: 0;
+    height: 24px;
+    width: calc(var(--indent) - 9px);
+    border: solid var(--line);
+    border-width: 0 0 2px 2px;
+    border-bottom-left-radius: 10px;
+    pointer-events: none;
+  }
+  ul ul > li:has(> .row:not(.parent))::before {
+    width: calc(var(--indent) + 20px);
+  }
+  ul ul > li:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: calc(14px - var(--indent));
+    top: 14px;
+    bottom: 0;
+    border-left: 2px solid var(--divider-color, #c7c7c7);
+    pointer-events: none;
+  }
+  li {
+    --line: var(--divider-color, #c7c7c7);
+  }
+  li.good {
+    --line: var(--success-color, #43a047);
+  }
+  li.weak {
+    --line: var(--warning-color, #ffa600);
+  }
+  li.poor {
+    --line: var(--error-color, #db4437);
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+  }
+  button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    border-radius: 8px;
+  }
+  button:focus-visible {
+    outline: 2px solid var(--primary-color, #03a9f4);
+    outline-offset: -2px;
+  }
+  .chevron {
+    flex: 0 0 44px;
+    height: 44px;
+    /* The target stays 44 px wide but reaches into the empty indent. */
+    margin-left: -8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    --mdc-icon-size: 18px;
+  }
+  .main {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    text-align: left;
+  }
+  button.main:hover {
+    background: color-mix(in srgb, var(--primary-text-color, #212121) 6%, transparent);
+  }
+  .icon {
+    flex: 0 0 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: color-mix(in srgb, var(--primary-color, #03a9f4) 16%, transparent);
+    --mdc-icon-size: 18px;
+  }
+  .text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .name {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    line-height: 20px;
+  }
+  .label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 8px;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--secondary-text-color, #5f6368);
+    --mdc-icon-size: 14px;
+  }
+  .meta > span:not(.sr) {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    white-space: nowrap;
+  }
+  .warning {
+    flex: none;
+    color: var(--warning-color, #ffa600);
+    --mdc-icon-size: 16px;
+  }
+  .dim .label {
+    color: var(--secondary-text-color, #5f6368);
+  }
+  .dim .icon,
+  .dim .bars {
+    opacity: 0.45;
+  }
+  .link {
+    flex: 0 0 auto;
+    min-width: 30px;
+    margin-right: 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    font-size: 12px;
+    line-height: 16px;
+  }
+  .bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 12px;
+  }
+  .bars i {
+    width: 4px;
+    border-radius: 1px;
+    background: var(--divider-color, #c7c7c7);
+  }
+  .bars i:nth-child(1) {
+    height: 3px;
+  }
+  .bars i:nth-child(2) {
+    height: 6px;
+  }
+  .bars i:nth-child(3) {
+    height: 9px;
+  }
+  .bars i:nth-child(4) {
+    height: 12px;
+  }
+  .link.good .bars i.on {
+    background: var(--success-color, #43a047);
+  }
+  .link.weak .bars i.on {
+    background: var(--warning-color, #ffa600);
+  }
+  .link.poor .bars i.on {
+    background: var(--error-color, #db4437);
+  }
+  h3 {
+    margin: 16px 8px 4px;
+    font-size: 14px;
+  }
+  section p {
+    margin: 0 8px 4px;
+    font-size: 12px;
+    color: var(--secondary-text-color, #5f6368);
+  }
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+`;

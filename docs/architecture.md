@@ -49,6 +49,7 @@ src/
   layouts/              list.ts, tree.ts, radial.ts, pan-zoom.ts
   details.ts            Device details
   editor.ts             Form schema for the visual editor
+  scan.ts               Scan state and timeout
   config.ts             Defaults and validation
   model/
     types.ts            NetworkMap, MeshNode, MeshLink, TreeNode
