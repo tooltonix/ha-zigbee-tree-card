@@ -12,17 +12,21 @@
     "format": "biome check --write .",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
+    "test:e2e": "playwright test",
     "size": "node scripts/check-size.mjs"
   },
   "dependencies": {
     "lit": "^3.3.3"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@biomejs/biome": "^2.6.12",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^22.20.8",
     "@vitest/browser-playwright": "^5.1.2",
     "@vitest/coverage-v8": "^5.1.2",
     "fast-check": "^5.0.1",
+    "mqtt": "^5.18.1",
     "playwright": "^1.66.1",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",

@@ -40,12 +40,23 @@ Journeys:
 5. The stand-in does not answer → timeout message, old tree stays (MAP-3).
 6. A router fails to answer → hint and marker appear (MAP-5, TREE-4).
 7. The card can be added and configured in the visual editor.
-8. An administrator without the map sensor scans and sees the tree (SRC-1).
+8. An administrator without the map package scans and sees the tree (SRC-1).
 9. A router goes offline → one entry names it as the likely cause (INS-6).
 10. Search, filter and path highlighting work the same in all layouts (LAY-7).
 11. The interface is set to German → texts and device matching still work (I18N-1).
 
 ZHA has no simulated radio here. Its adapter is tested with recorded, anonymised `zha/devices` answers, and before each release by someone with a real ZHA network.
+
+Journeys 9 and 10 belong to later versions. The others run in `e2e/card.spec.ts`, together with axe and keyboard checks. They run in a phone-sized window. Visual screenshot comparisons do not exist yet.
+
+```bash
+npm run build
+docker compose -f e2e/compose.yaml up -d
+npm run test:e2e
+docker compose -f e2e/compose.yaml down -v
+```
+
+Start with a fresh instance each time, because the setup creates the users. `HA_VERSION` selects the Home Assistant version, `E2E_PORT` the port.
 
 Tests wait for visible conditions, never for fixed times. The scan timeout is tested with a fake clock.
 
