@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.2.0](https://github.com/tooltonix/ha-zigbee-tree-card/compare/v0.1.0...v0.2.0) (2026-12-29)
+
+
+### Features
+
+* explain problems with a likely cause and a next step ([#14](https://github.com/tooltonix/ha-zigbee-tree-card/issues/14)) ([f7ee0c6](https://github.com/tooltonix/ha-zigbee-tree-card/commit/f7ee0c68dbb1647310a05f1292837484aca7d769))
+* mark routers that answered only in part ([#12](https://github.com/tooltonix/ha-zigbee-tree-card/issues/12)) ([935b164](https://github.com/tooltonix/ha-zigbee-tree-card/commit/935b1648b6f808738f1a7d5ba08b2f019d0f64f8))
+* search the mesh and filter the tree ([#17](https://github.com/tooltonix/ha-zigbee-tree-card/issues/17)) ([e883628](https://github.com/tooltonix/ha-zigbee-tree-card/commit/e8836280846898d71d2711f974a6eb6bccca2042))
+* show device details and the path to the coordinator ([#16](https://github.com/tooltonix/ha-zigbee-tree-card/issues/16)) ([3f27785](https://github.com/tooltonix/ha-zigbee-tree-card/commit/3f27785937203c85f044af13bef8889462f2e537))
+* summarise problems at the top of the card ([#13](https://github.com/tooltonix/ha-zigbee-tree-card/issues/13)) ([3f9db9f](https://github.com/tooltonix/ha-zigbee-tree-card/commit/3f9db9f8a16d7708855c24180996854f49fb3283))
+
 ## 0.1.0 (2026-12-29)
 
 
