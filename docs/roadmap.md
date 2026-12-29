@@ -22,7 +22,7 @@ Each version is usable on its own. Version 1.0 covers the [reference card](compa
 - [x] Visual editor and accessibility checks in Home Assistant
 - [x] End-to-end tests in CI
 - [x] README, demo on GitHub Pages
-- [ ] Installed as a custom repository from the release
+- [x] Installed as a custom repository from the release
 
 ## 0.2 – Find and explain problems
 
