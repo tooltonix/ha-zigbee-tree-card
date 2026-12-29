@@ -116,9 +116,9 @@ describe('card', () => {
         button.textContent?.includes(text),
       ) as HTMLButtonElement;
     expect([...root.querySelectorAll('.problem')].map((b) => b.textContent?.trim())).toEqual([
-      '1 device not seen for a long time',
+      '1 not seen lately',
       '1 router did not answer',
-      '1 device without a route',
+      '1 no route',
     ]);
     (query('[data-focus="t:0x01"]') as HTMLButtonElement).click();
     await settle();

@@ -125,7 +125,7 @@ test('INS-6 INS-5: one entry names a dead router as the likely cause', async ({ 
   await scanNow();
   await ha.standIn('offline');
   const card = await openCard(page, 'admin');
-  const entry = card.getByRole('button', { name: '1 device unavailable' });
+  const entry = card.getByRole('button', { name: '1 unavailable' });
   await entry.click();
   await expect(card.locator('.affected')).toContainText('Kitchen counter plug');
   await expect(card.locator('.affected')).toContainText('the cause for 2 devices behind it');
