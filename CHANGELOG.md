@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/tooltonix/ha-zigbee-tree-card/compare/v0.4.0...v0.4.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* stale warnings, live values, details dialog and reconnects ([#27](https://github.com/tooltonix/ha-zigbee-tree-card/issues/27)) ([1a233ea](https://github.com/tooltonix/ha-zigbee-tree-card/commit/1a233eaa327f5b43f21b099694f57710abe372a0))
+
 ## [0.4.0](https://github.com/tooltonix/ha-zigbee-tree-card/compare/v0.3.0...v0.4.0) (2026-12-29)
 
 
