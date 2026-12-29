@@ -134,6 +134,32 @@ test('INS-6 INS-5: one entry names a dead router as the likely cause', async ({ 
   await expect(card.getByRole('dialog')).toContainText('last 83%');
 });
 
+test('FIND-1 FIND-3 FIND-4: search and filters narrow the tree', async ({ page }) => {
+  await scanNow();
+  const card = await openCard(page, 'user');
+  await expect(card.locator('li')).toHaveCount(36);
+  await card.getByRole('button', { name: 'Search and filter' }).click();
+  await page.keyboard.type('invented kitchen');
+  await expect(card.locator('.count')).toHaveText(/^1 \/ \d+$/);
+  await page.keyboard.press('Enter');
+  await expect(card.locator('.count')).toHaveText(/^2 \/ \d+$/);
+  // The bar at the bottom must not cover the match.
+  await expect
+    .poll(async () => {
+      const row = await card.locator('.row.selected').boundingBox();
+      const bar = await card.locator('.selection').boundingBox();
+      return row && bar ? row.y >= 0 && row.y + row.height <= bar.y : false;
+    })
+    .toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(card.locator('.row.match')).toHaveCount(0);
+  await card.getByRole('button', { name: 'Routers', exact: true }).click();
+  await expect(card.locator('.selection')).toContainText('11 of 35 devices');
+  await expect(card.getByTitle('Kitchen climate sensor')).toHaveCount(0);
+  await card.getByRole('button', { name: 'Clear' }).click();
+  await expect(card.locator('.row')).toHaveCount(36);
+});
+
 test('ROW-5 DET-1: the details of a device lead to more-info', async ({ page }) => {
   await scanNow();
   const card = await openCard(page, 'admin');
@@ -228,13 +254,22 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     const card = await openCard(page, 'admin');
     await expect(card.locator('li')).toHaveCount(36);
-    const { violations } = await new AxeBuilder({ page })
-      .include({ fromShadowDom: await shadowPath(card) })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-      .analyze();
-    expect(
-      violations.map(({ id, nodes }) => [id, nodes.length, nodes[0]?.html, nodes[0]?.any]),
-    ).toEqual([]);
+    const check = async () => {
+      const { violations } = await new AxeBuilder({ page })
+        .include({ fromShadowDom: await shadowPath(card) })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze();
+      expect(
+        violations.map(({ id, nodes }) => [id, nodes.length, nodes[0]?.html, nodes[0]?.any]),
+      ).toEqual([]);
+    };
+    await check();
+    await card.getByRole('button', { name: 'Search and filter' }).click();
+    await card.getByRole('button', { name: 'End devices' }).click();
+    await check();
+    await card.locator('button.main').nth(2).click();
+    await expect(card.getByRole('dialog')).toBeVisible();
+    await check();
   });
 }
 

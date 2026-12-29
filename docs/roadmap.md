@@ -27,7 +27,7 @@ Each version is usable on its own. Version 1.0 covers the [reference card](compa
 ## 0.2 – Find and explain problems
 
 - [x] Mark a router whose answer contains duplicates as incomplete: it explains devices under **No route reported**
-- [ ] Search and filters
+- [x] Search and filters
 - [x] Path highlighting
 - [x] Device details, with the last known battery level
 - [x] Problem summary
