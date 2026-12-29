@@ -34,7 +34,7 @@ Version 1.0 covers everything the most complete existing card offers and adds wh
 
 | ID | Requirement |
 |---|---|
-| LAY-1 | **List** (default): an indented list with one row per device. |
+| LAY-1 | **List** (default): an indented list with one row per device. Names use up to two lines. After four hops the indent stops and a number shows the level. |
 | LAY-2 | **Tree**: coordinator on the left, routers and their devices to the right. |
 | LAY-3 | **Radial**: coordinator in the centre, one ring per hop. |
 | LAY-4 | The header switches layouts. The choice is remembered per browser; `view` sets the first one. If browser storage is unavailable, the card still works. |
