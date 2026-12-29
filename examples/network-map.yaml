@@ -1,0 +1,59 @@
+# Zigbee Tree Card: shared network map for all users (Zigbee2MQTT).
+# Copy this file to your packages folder and restart Home Assistant.
+# Different base topic? Replace "zigbee2mqtt" in both topics.
+
+template:
+  - triggers:
+      - trigger: mqtt
+        topic: zigbee2mqtt/bridge/response/networkmap
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ trigger.payload_json.status == 'ok'
+             and trigger.payload_json.data.type == 'raw' }}
+    sensor:
+      - name: Zigbee network map
+        unique_id: zigbee_tree_card_network_map
+        device_class: timestamp
+        state: "{{ now().isoformat() }}"
+        attributes:
+          schema: 1
+          nodes: >-
+            {% set ns = namespace(items=[]) %}
+            {% for n in trigger.payload_json.data.value.nodes %}
+              {% set ns.items = ns.items + [{
+                'id': n.ieeeAddr, 'name': n.friendlyName, 'type': n.type,
+                'last_seen': n.lastSeen | default(none),
+                'failed': n.failed | default([]) }] %}
+            {% endfor %}
+            {{ ns.items }}
+          links: >-
+            {% set ns = namespace(items=[]) %}
+            {% for l in trigger.payload_json.data.value.links %}
+              {% set ns.items = ns.items + [{
+                'source': l.source.ieeeAddr, 'target': l.target.ieeeAddr,
+                'lqi': l.lqi, 'relationship': l.relationship }] %}
+            {% endfor %}
+            {{ ns.items }}
+
+input_button:
+  zigbee_map_scan:
+    name: Scan Zigbee map
+    icon: mdi:graph-outline
+
+automation:
+  - id: zigbee_tree_card_scan
+    alias: Scan Zigbee map
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: input_button.zigbee_map_scan
+        not_from: unavailable
+        not_to:
+          - unavailable
+          - unknown
+    actions:
+      - action: mqtt.publish
+        data:
+          topic: zigbee2mqtt/bridge/request/networkmap
+          payload: '{"type": "raw", "routes": false}'
