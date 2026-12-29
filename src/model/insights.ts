@@ -15,6 +15,8 @@ export interface DeviceState {
 export interface Limits {
   /** Milliseconds since the epoch. */
   now: number;
+  /** When the map was scanned, or null if unknown. */
+  scannedAt: number | null;
   /** Hours. */
   staleAfter: number;
   /** Percent. */
@@ -56,9 +58,12 @@ export function describeDevice(
   node: MeshNode,
   entry: TreeNode | null,
   state: DeviceState | undefined,
-  { now, staleAfter }: Pick<Limits, 'now' | 'staleAfter'>,
+  { now, scannedAt, staleAfter }: Pick<Limits, 'now' | 'scannedAt' | 'staleAfter'>,
 ): Device {
-  const lastSeen = state?.lastSeen ?? node.lastSeen;
+  const live = state?.lastSeen ?? null;
+  const lastSeen = live ?? node.lastSeen;
+  // The map knows nothing about the time after the scan, so its age must not count as silence.
+  const until = live === null ? Math.min(now, scannedAt ?? now) : now;
   return {
     node,
     entry,
@@ -67,7 +72,7 @@ export function describeDevice(
     battery: state?.battery ?? null,
     hasBattery: state?.hasBattery ?? false,
     unavailable: state?.unavailable ?? false,
-    stale: lastSeen !== null && now - lastSeen > staleAfter * 3_600_000,
+    stale: lastSeen !== null && until - lastSeen > staleAfter * 3_600_000,
   };
 }
 

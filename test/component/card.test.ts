@@ -616,6 +616,70 @@ describe('card', () => {
     expect(unsubscribe).toHaveBeenCalled();
   });
 
+  it('ROW-4 does not call devices stale only because the map is old', async () => {
+    const { hass } = fakeHass();
+    const old = map(NOW - 48 * 3_600_000);
+    for (const node of old.attributes.nodes) node.last_seen = NOW - 49 * 3_600_000;
+    hass.states[SENSOR] = old;
+    await mount(hass);
+    expect(content()).not.toContain('not seen lately');
+    expect(content()).not.toContain('Not seen for a long time');
+  });
+
+  it('DET-1 stays closed after collapsing the branch', async () => {
+    await mount(fakeHass().hass);
+    const dialog = await openDetails('0x01');
+    action(dialog, 'Collapse branch')?.click();
+    await settle();
+    expect(dialog.open).toBe(false);
+  });
+
+  it('DET-1 closes the details if the card leaves the page', async () => {
+    await mount(fakeHass().hass);
+    await openDetails('0x01');
+    card.remove();
+    document.body.append(card);
+    await settle();
+    expect(query<HTMLDialogElement>('dialog')?.open).toBe(false);
+  });
+
+  it('DET-1 closes the details of a device that a new map no longer contains', async () => {
+    const { hass } = fakeHass();
+    await mount(hass);
+    const dialog = await openDetails('0x03');
+    const next = map(NOW);
+    next.attributes.nodes = next.attributes.nodes.filter(({ id }) => id !== '0x03');
+    card.hass = { ...hass, states: { ...hass.states, [SENSOR]: next } };
+    await settle();
+    expect(dialog.open).toBe(false);
+    expect(query('.selection')).toBeNull();
+  });
+
+  it('SRC-1 withdraws the MQTT warning once a scan could subscribe', async () => {
+    const { hass } = fakeHass({ states: {}, user: { is_admin: true } });
+    hass.connection.subscribeMessage = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('not ready'))
+      .mockResolvedValue(() => {});
+    await mount(hass);
+    expect(content()).toContain('Could not listen');
+    await press('.scan');
+    expect(content()).not.toContain('Could not listen');
+  });
+
+  it('ROW-2 loads the entity registry again after a lost connection', async () => {
+    const { hass } = fakeHass();
+    const load = vi.fn().mockRejectedValueOnce(new Error('lost')).mockImplementation(hass.callWS);
+    await mount({ ...hass, callWS: load });
+    expect(load).toHaveBeenCalledOnce();
+    card.hass = { ...hass, callWS: load, connected: false };
+    await settle();
+    expect(load).toHaveBeenCalledOnce();
+    card.hass = { ...hass, callWS: load };
+    await settle();
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+
   it('MAP-6 explains a missing package or entity', async () => {
     await mount(fakeHass({ states: {} }).hass);
     expect(content()).toContain('install the map package');

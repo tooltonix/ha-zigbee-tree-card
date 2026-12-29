@@ -59,6 +59,17 @@ describe('device data', () => {
     });
   });
 
+  it('ROW-2 finds link quality and last seen with any base topic', () => {
+    const data = read(
+      [
+        entry('sensor.l', { unique_id: '0x01_linkquality_home/z2m' }),
+        entry('sensor.s', { unique_id: '0x01_last_seen_home/z2m' }),
+      ],
+      { 'sensor.l': state('77'), 'sensor.s': state('1000') },
+    );
+    expect(data).toMatchObject({ lqi: 77, lastSeen: 1000 });
+  });
+
   it('DET-1 represents a climate sensor by its temperature, not by a derived value', () => {
     const data = read([entry('sensor.vpd'), entry('sensor.h'), entry('sensor.t')], {
       'sensor.vpd': state('0.97', { device_class: 'pressure', unit_of_measurement: 'kPa' }),

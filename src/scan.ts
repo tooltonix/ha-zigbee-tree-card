@@ -6,6 +6,8 @@ export type ScanStatus = 'idle' | 'scanning' | 'timeout' | 'error' | 'disconnect
 export class Scan {
   status: ScanStatus = 'idle';
   private before: string | number | null = null;
+  /** Counts the requests, so that a late failure does not end a newer scan. */
+  private run = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(private readonly changed: () => void) {}
@@ -13,13 +15,14 @@ export class Scan {
   /** `stamp` identifies the current map; `request` asks for a new one. */
   async start(stamp: string | number | null, request: () => Promise<unknown>): Promise<void> {
     if (this.status === 'scanning') return;
+    const run = ++this.run;
     this.before = stamp;
     this.set('scanning');
     this.timer = setTimeout(() => this.set('timeout'), SCAN_TIMEOUT);
     try {
       await request();
     } catch {
-      if (this.current() === 'scanning') this.set('error');
+      if (run === this.run && this.current() === 'scanning') this.set('error');
     }
   }
 
