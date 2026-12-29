@@ -129,6 +129,22 @@ describe('buildTree', () => {
     expect(parentsOf(result)).toEqual({ a: 'c', b: 'c' });
   });
 
+  it('TREE-1: keeps a direct link that is only just below a strong one', () => {
+    const result = tree(
+      [C, node('a', 'router'), node('b', 'router')],
+      [link('a', 'c', 160), link('b', 'a', 155), link('b', 'c', 148)],
+    );
+    expect(parentsOf(result)).toEqual({ a: 'c', b: 'c' });
+  });
+
+  it('TREE-6: does not use the parent a router reports: it only says where the router once joined', () => {
+    const result = tree(
+      [C, node('a', 'router'), node('b', 'router')],
+      [link('a', 'c', 180), link('b', 'c', 180), link('a', 'b', 60, 'parent')],
+    );
+    expect(parentsOf(result)).toEqual({ a: 'c', b: 'c' });
+  });
+
   it('counts the weaker value if both ends report a link', () => {
     const result = tree([C, node('a', 'router')], [link('a', 'c', 200), link('c', 'a', 80)]);
     expect(result.root?.children[0]?.lqi).toBe(80);

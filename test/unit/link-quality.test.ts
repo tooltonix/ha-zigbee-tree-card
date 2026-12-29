@@ -26,7 +26,7 @@ describe('link quality', () => {
   });
 
   it('never gets cheaper as the link gets worse', () => {
-    const costs = [200, 120, 80, 55, 35, 10, null].map(linkCost);
-    expect(costs).toEqual([1, 2, 3, 4, 5, 7, 7]);
+    const costs = [255, 200, 199, 165, 164, 130, 129, 95, 94, 60, 59, 30, 29, null].map(linkCost);
+    expect(costs).toEqual([1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7]);
   });
 });
