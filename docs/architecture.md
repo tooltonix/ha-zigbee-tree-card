@@ -88,15 +88,23 @@ A link means: `target` (whose table was read) lists `source` as a neighbour. `re
 1. Drop links to unknown nodes and links from a node to itself.
 2. Collect explicit parents. Relationship 1 makes `target` the parent of `source`; relationship 0 makes `source` the parent of `target`. Only routers and the coordinator can be parents. If several are claimed, the highest LQI wins, then the lowest ID.
 3. Place routers on the cheapest path to the coordinator (Dijkstra). Each link gets a cost from 1 (strong) to 7 (poor), modelled on Zigbee's own link cost, so one weak link costs more than an extra strong hop. If both directions were reported, the weaker value counts.
+
+   | Link quality | 200+ | 165+ | 130+ | 95+ | 60+ | 30+ | below, or unknown |
+   |---|---|---|---|---|---|---|---|
+   | Cost | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+
+   A parent that a router reports is ignored. It names the device the router once joined through, not the one it uses today.
 4. If the source reports a real route from a router to the coordinator (ZHA routing tables), use it instead, unless it would create a cycle.
 5. Attach each end device to its explicit parent. Without one, use the router with the best link and mark it as estimated.
 6. Everything else goes under **No route reported**.
 
-Ties are broken by ID, so the result is always the same for the same input. The exact mapping from link quality to cost is fixed in milestone 0 with real maps.
+Ties are broken by ID, so the result is always the same for the same input. The cost table was chosen with three scans of one real mesh (12 routers): the even steps gave the same router positions in every scan, while the first draft had a cliff at 150 and moved routers around. It has not been compared with real routing tables.
 
-This differs from the original card, which attaches each router through the strongest single link. That can produce long chains which real traffic would not take.
+This differs from the original card, which prefers the parent a router reports and otherwise the strongest single link. In the real mesh that put two routers behind links of 46 and 57 although they heard the coordinator with about 100.
 
 **Limit to document:** without a reported route, a router's position is an estimate. Zigbee routes change constantly.
+
+**Incomplete answers:** a router can answer and still leave devices out. In two of three real scans, one plug sent a page of its neighbour table twice, and the two devices on the page it skipped had no link at all. They appear under **No route reported**, although they work. `home.json` reproduces this.
 
 ## Matching devices to entities
 
