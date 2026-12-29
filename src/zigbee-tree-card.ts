@@ -31,6 +31,7 @@ import {
   countFilters,
   type Filter,
   search,
+  withFilter,
   withPaths,
 } from './model/search';
 import type { MeshTree, NetworkMap } from './model/types';
@@ -61,11 +62,12 @@ export class ZigbeeTreeCard extends LitElement {
   private selected: string | null = null;
   private searchOpen = false;
   private query = '';
-  private readonly filters = new Set<Filter>();
+  private filters = new Set<Filter>();
   /** Chosen area and kind of device. Null: all, empty: devices without one. */
   private area: string | null = null;
   private kind: string | null = null;
   private areas: Choice[] = [];
+  private counts: Record<Filter, number> = { router: 0, end_device: 0, weak: 0, far: 0 };
   private kinds: Choice[] = [];
   /** Expand the branches of all visible devices with the next update. */
   private reveal = false;
@@ -328,29 +330,44 @@ export class ZigbeeTreeCard extends LitElement {
     const areaOf = this.areaLookup();
     const kindOf = (id: string): string => this.data.get(id)?.kind ?? '';
     const { t, locale } = this.i18n;
-    this.areas = choices(this.devices, areaOf, (area) => area || t('no_area'), locale);
+    // An area or kind that no longer exists does not filter.
+    const ids = this.devices.map(({ node }) => node.id);
+    if (!ids.some((id) => areaOf(id) === this.area)) this.area = null;
+    if (!ids.some((id) => kindOf(id) === this.kind)) this.kind = null;
+
+    const affected =
+      problem &&
+      new Set(problem.findings.concat(problem.covered).map(({ device }) => device.node.id));
+    const inProblem = ({ node }: Device): boolean => affected?.has(node.id) ?? true;
+    const inArea = ({ node }: Device): boolean =>
+      this.area === null || areaOf(node.id) === this.area;
+    const ofKind = ({ node }: Device): boolean =>
+      this.kind === null || kindOf(node.id) === this.kind;
+    const pass = (devices: Device[]): Device[] =>
+      applyFilters(devices.filter(inProblem), this.filters, thresholds);
+
+    // Each number says what is left after a tap, so it counts with all the other filters.
+    this.areas = choices(
+      this.devices,
+      areaOf,
+      (area) => area || t('no_area'),
+      (group) => pass(group.filter(ofKind)).length,
+      locale,
+    );
     this.kinds = choices(
       this.devices,
       kindOf,
       (kind) => t(`kind_${(kind || 'other') as DeviceKind | 'other'}`),
+      (group) => pass(group.filter(inArea)).length,
       locale,
     );
-    // An area or kind that no longer exists does not filter.
-    if (!this.areas.some(({ value }) => value === this.area)) this.area = null;
-    if (!this.kinds.some(({ value }) => value === this.kind)) this.kind = null;
+    const chosen = this.devices.filter((device) => inArea(device) && ofKind(device));
+    this.counts = countFilters(chosen.filter(inProblem), this.filters, thresholds);
 
-    const chosen = this.area !== null || this.kind !== null;
-    if (!problem && !chosen && this.filters.size === 0) this.filtered = this.visible = null;
+    if (!problem && this.area === null && this.kind === null && this.filters.size === 0)
+      this.filtered = this.visible = null;
     else {
-      const affected = problem?.findings
-        .concat(problem.covered)
-        .map(({ device }) => device.node.id);
-      this.filtered = applyFilters(this.devices, this.filters, thresholds).filter(
-        (id) =>
-          (affected?.includes(id) ?? true) &&
-          (this.area === null || areaOf(id) === this.area) &&
-          (this.kind === null || kindOf(id) === this.kind),
-      );
+      this.filtered = pass(chosen).map(({ node }) => node.id);
       this.visible = withPaths(tree, this.filtered);
       if (this.reveal) for (const id of this.visible) this.collapsed.delete(id);
     }
@@ -395,12 +412,7 @@ export class ZigbeeTreeCard extends LitElement {
   }
 
   private toggleFilter(filter: Filter): void {
-    if (!this.filters.delete(filter)) {
-      this.filters.add(filter);
-      // Nothing is both.
-      if (filter === 'router') this.filters.delete('end_device');
-      if (filter === 'end_device') this.filters.delete('router');
-    }
+    if (!this.filters.delete(filter)) this.filters = withFilter(this.filters, filter);
     this.filterChanged();
   }
 
@@ -675,7 +687,7 @@ export class ZigbeeTreeCard extends LitElement {
                     matches: this.found.length,
                     current: selected ? this.found.indexOf(selected.id) + 1 : 0,
                     filters: this.filters,
-                    counts: countFilters(this.devices, this.config.thresholds),
+                    counts: this.counts,
                     areas: this.areas,
                     kinds: this.kinds,
                     area: this.area,

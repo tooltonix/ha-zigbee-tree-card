@@ -66,7 +66,8 @@ describe('search', () => {
 
 describe('filters', () => {
   const pass = (...filters: Filter[]) =>
-    applyFilters(devices, new Set(filters), DEFAULT_THRESHOLDS);
+    applyFilters(devices, new Set(filters), DEFAULT_THRESHOLDS).map(({ node }) => node.id);
+  const count = (...active: Filter[]) => countFilters(devices, new Set(active), DEFAULT_THRESHOLDS);
 
   it('FIND-3: filters by kind, weak link and most hops', () => {
     expect(pass('router')).toEqual(['Lamp', 'Plug']);
@@ -76,19 +77,34 @@ describe('filters', () => {
   });
 
   it('FIND-3: counts what each filter finds, and the most hops', () => {
-    expect(countFilters(devices, DEFAULT_THRESHOLDS)).toEqual({
+    expect(count()).toEqual({
       router: 2,
       end_device: 2,
       weak: 2,
       far: 2,
     });
-    expect(countFilters([], DEFAULT_THRESHOLDS).far).toBe(0);
+    expect(countFilters([], new Set(), DEFAULT_THRESHOLDS).far).toBe(0);
+  });
+
+  it('FIND-3: counts together with the active filters', () => {
+    // Router and end device replace each other.
+    expect(count('router')).toEqual({ router: 2, end_device: 2, weak: 1, far: 1 });
+    expect(count('weak', 'router')).toEqual({ router: 1, end_device: 1, weak: 1, far: 1 });
+    expect(count('far')).toEqual({ router: 2, end_device: 1, weak: 1, far: 2 });
   });
 
   it('FIND-5: offers the values that occur, with their number', () => {
     const rooms: Record<string, string> = { Lamp: 'b', Plug: 'a', Button: 'b' };
     const label = (value: string) => ({ a: 'Zoo', b: 'Ämter' })[value] ?? 'No area';
-    expect(choices(devices, (id) => rooms[id] ?? '', label, 'de')).toEqual([
+    expect(
+      choices(
+        devices,
+        (id) => rooms[id] ?? '',
+        label,
+        (group) => group.length,
+        'de',
+      ),
+    ).toEqual([
       { value: 'b', label: 'Ämter', count: 2 },
       { value: 'a', label: 'Zoo', count: 1 },
       { value: '', label: 'No area', count: 1 },
@@ -97,7 +113,8 @@ describe('filters', () => {
 
   it('FIND-3: combines filters', () => {
     expect(pass('router', 'weak')).toEqual(['Lamp']);
-    expect(pass('router', 'far')).toEqual([]);
+    // The most hops among the routers.
+    expect(pass('router', 'far')).toEqual(['Lamp', 'Plug']);
   });
 
   it('FIND-3: keeps the path of a device', () => {

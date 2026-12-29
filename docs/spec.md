@@ -80,9 +80,9 @@ Version 1.0 covers everything the most complete existing card offers and adds wh
 |---|---|
 | FIND-1 | Search by name, area and model, ignoring case and accents. It shows the number of matches, marks them, scrolls to the first and moves to the next with Enter or a button. Battery types follow with DET-2. |
 | FIND-2 | Selecting a device highlights its path to the coordinator and fades the rest. The text of faded rows stays readable. |
-| FIND-3 | Filters: routers, end devices, weak links and most hops. Each shows its number, and they can be combined. An open entry of the problem summary (INS-1) filters too, which covers no route reported, unavailable, low battery and the other problems. Matching devices stay visible together with their path. |
+| FIND-3 | Filters: routers, end devices, weak links and most hops. They can be combined. Each number says what a tap leaves, so it counts with all other filters. With none left, the filter is disabled. Most hops looks at the devices the other filters leave. An open entry of the problem summary (INS-1) filters too, which covers no route reported, unavailable, low battery and the other problems. Matching devices stay visible together with their path. |
 | FIND-4 | Esc, or a visible **Clear** button, resets selection, search and filters. |
-| FIND-5 | Two dropdowns, as small as the filter chips and in front of them, filter by area and by kind of device (ROW-1). They show the current choice. They offer only what occurs in the mesh, with the number of devices, and combine with the other filters. |
+| FIND-5 | Two dropdowns, as small as the filter chips and in front of them, filter by area and by kind of device (ROW-1). They show the current choice. They offer only what occurs in the mesh, with the number of devices that the other filters leave, and combine with them. |
 
 ### Device details
 

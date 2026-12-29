@@ -40,23 +40,30 @@ Each version is usable on its own. Version 1.0 covers the [reference card](compa
 - [x] Numbers on smaller filter chips, shorter labels for problems
 - [x] Temperature and humidity in the device details
 
-## 0.4 – Big screen
+## 0.4 – Clearer filters
+
+- [x] Areas and device types as chips in front of the other filters
+- [x] Numbers that count with the active filters
+
+The next milestones have no version number yet, so that smaller releases fit in between.
+
+## Big screen
 
 - [ ] Tree and Radial layouts
 - [ ] Zoom, pan, fit to view, panel height
 
-## 0.5 – ZHA and batteries
+## ZHA and batteries
 
 - [ ] ZHA source with real routes, network switch
 - [ ] Battery types
 
-## 0.6 – Insights
+## Insights
 
 - [ ] Changes since the previous scan (storage of the previous map: own ADR)
 - [ ] Router impact
 - [ ] Anonymised export
 
-## 0.7 – Improve the mesh
+## Improve the mesh
 
 - [ ] Suggestions for weak spots
 - [ ] Before/after comparison

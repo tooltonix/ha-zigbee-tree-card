@@ -7,18 +7,18 @@ We implement from described behaviour, not from its source. It is MIT-licensed; 
 | Feature of the reference card | Here | Version |
 |---|---|---|
 | Indented list with link quality and battery | LAY-1 | 0.1 |
-| Horizontal tree | LAY-2 | 0.4 |
-| Radial layout | LAY-3 | 0.4 |
-| Layout switch, remembered per browser | LAY-4 | 0.4 |
-| Zoom, pan, fit to view | LAY-5 | 0.4 |
-| Fills a panel view, configurable height | LAY-6 | 0.4 |
+| Horizontal tree | LAY-2 | Big screen |
+| Radial layout | LAY-3 | Big screen |
+| Layout switch, remembered per browser | LAY-4 | Big screen |
+| Zoom, pan, fit to view | LAY-5 | Big screen |
+| Fills a panel view, configurable height | LAY-6 | Big screen |
 | Zigbee2MQTT | SRC-1 | 0.1 |
-| ZHA, network switch in the header | SRC-3, SRC-4 | 0.5 |
+| ZHA, network switch in the header | SRC-3, SRC-4 | ZHA and batteries |
 | Search by name, area, model, battery type | FIND-1 | 0.2 |
 | Highlight the route to the coordinator | FIND-2 | 0.2 |
 | Filter chips | FIND-3 | 0.2 |
 | Device details | DET-1 | 0.2 |
-| Battery types | DET-2 | 0.5 |
+| Battery types | DET-2 | ZHA and batteries |
 | Last known battery level of unavailable devices | DET-3 | 0.2 |
 | Live availability and battery | ROW-2, ROW-4 | 0.1 |
 | Keyboard control | A11Y-1 | 0.1 |
@@ -38,12 +38,12 @@ We implement from described behaviour, not from its source. It is MIT-licensed; 
 | Problem summary | INS-1 | 0.2 |
 | Plain-language diagnosis with a next step | INS-5 | 0.2 |
 | One entry for a failed router instead of many warnings | INS-6 | 0.2 |
-| Changes since the previous scan | INS-2 | 0.6 |
-| "What hangs on this router?" | INS-3 | 0.6 |
-| Anonymised map export for bug reports | INS-4 | 0.6 |
-| Suggestions for weak spots | INS-7 | 0.7 |
-| Before/after comparison of scans | INS-8 | 0.7 |
-| Link quality by area | INS-9 | 0.7 |
+| Changes since the previous scan | INS-2 | Insights |
+| "What hangs on this router?" | INS-3 | Insights |
+| Anonymised map export for bug reports | INS-4 | Insights |
+| Suggestions for weak spots | INS-7 | Improve the mesh |
+| Before/after comparison of scans | INS-8 | Improve the mesh |
+| Link quality by area | INS-9 | Improve the mesh |
 | Documented accessibility target, tested against real Home Assistant | A11Y-2, testing.md | 0.1 |
 
 Czech and Slovak are the only features of the reference card without a date. They need a native speaker, and contributions are welcome.
