@@ -61,6 +61,8 @@ test('MAP-6 MAP-2 TREE-1 TREE-4: first scan leads from an empty card to the tree
   ).toBeVisible();
   await expect(card.locator('section')).toContainText('No route reported');
   await expect(card.locator('section li')).toHaveCount(2);
+  // MAP-10: the stand-in sends one page of this router's table twice.
+  await expect(card.locator('section')).toContainText('Studio desk plug answered only in part.');
   await expect(scan(card)).toHaveText(/^\s*Scan\s*$/);
 });
 

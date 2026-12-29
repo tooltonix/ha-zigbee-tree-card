@@ -119,7 +119,12 @@ function row(
                 <ha-icon icon="mdi:help-circle-outline" aria-hidden="true"></ha-icon>
                 ${i18n.t('no_answer')}
               </span>`
-            : nothing
+            : node.incomplete
+              ? html`<span class="partial">
+                  <ha-icon icon="mdi:help-circle-outline" aria-hidden="true"></ha-icon>
+                  ${i18n.t('incomplete')}
+                </span>`
+              : nothing
         }
       </span>
     </span>
@@ -189,7 +194,16 @@ function branch(ctx: ListContext, entry: TreeNode): TemplateResult {
   </li>`;
 }
 
+const incompleteRouters = (entry: TreeNode): string[] => [
+  ...(entry.node.incomplete ? [entry.node.name] : []),
+  ...entry.children.flatMap(incompleteRouters),
+];
+
 export function renderList(ctx: ListContext, tree: MeshTree): TemplateResult {
+  const partial = [
+    ...(tree.root ? incompleteRouters(tree.root) : []),
+    ...tree.unrouted.filter((node) => node.incomplete).map((node) => node.name),
+  ];
   return html`
     ${tree.root ? html`<ul class="tree">${branch(ctx, tree.root)}</ul>` : nothing}
     ${
@@ -197,6 +211,13 @@ export function renderList(ctx: ListContext, tree: MeshTree): TemplateResult {
         ? html`<section>
             <h3>${ctx.i18n.t('unrouted')}</h3>
             <p>${ctx.i18n.t('unrouted_text')}</p>
+            ${
+              partial.length > 0
+                ? html`<p>
+                    ${ctx.i18n.plural('partial', partial.length, { names: ctx.i18n.list(partial) })}
+                  </p>`
+                : nothing
+            }
             <ul class="flat">
               ${repeat(
                 tree.unrouted,

@@ -30,6 +30,7 @@ function parseNode(id: unknown, name: unknown, raw: Fields, lastSeen: unknown): 
       type: NODE_TYPES[String(raw.type)] ?? 'end_device',
       lastSeen: positive(lastSeen),
       scanFailed: Array.isArray(raw.failed) && raw.failed.includes('lqi'),
+      incomplete: false,
     },
   ];
 }
@@ -48,15 +49,34 @@ function parseLink(source: unknown, target: unknown, raw: Fields): MeshLink[] {
   ];
 }
 
+/**
+ * Some routers send a page of their neighbour table twice and skip another one. The scan reports
+ * no error then, but the same neighbour appears twice in the table of that router.
+ */
+function toMap(scannedAt: number | null, nodes: MeshNode[], links: MeshLink[]): NetworkMap {
+  const seen = new Set<string>();
+  const incomplete = new Set<string>();
+  for (const { source, target } of links) {
+    const report = `${source} ${target}`;
+    if (seen.has(report)) incomplete.add(target);
+    seen.add(report);
+  }
+  return {
+    scannedAt,
+    nodes: nodes.map((node) => ({ ...node, incomplete: incomplete.has(node.id) })),
+    links,
+  };
+}
+
 /** Reads the attributes of the map sensor from `examples/network-map.yaml`. */
 export function parseMapSensor(state: string, attributes: Fields): NetworkMap | null {
   if (!Array.isArray(attributes.nodes) || !Array.isArray(attributes.links)) return null;
   const scannedAt = Date.parse(state);
-  return {
-    scannedAt: Number.isFinite(scannedAt) ? scannedAt : null,
-    nodes: objects(attributes.nodes).flatMap((n) => parseNode(n.id, n.name, n, n.last_seen)),
-    links: objects(attributes.links).flatMap((l) => parseLink(l.source, l.target, l)),
-  };
+  return toMap(
+    Number.isFinite(scannedAt) ? scannedAt : null,
+    objects(attributes.nodes).flatMap((n) => parseNode(n.id, n.name, n, n.last_seen)),
+    objects(attributes.links).flatMap((l) => parseLink(l.source, l.target, l)),
+  );
 }
 
 /** Reads a `bridge/response/networkmap` message. Returns null if it is not a raw map. */
@@ -71,13 +91,9 @@ export function parseNetworkMapResponse(payload: string, receivedAt: number): Ne
   const data = message.data;
   if (!isObject(data) || data.type !== 'raw' || !isObject(data.value)) return null;
   const address = (value: unknown): unknown => (isObject(value) ? value.ieeeAddr : undefined);
-  return {
-    scannedAt: receivedAt,
-    nodes: objects(data.value.nodes).flatMap((n) =>
-      parseNode(n.ieeeAddr, n.friendlyName, n, n.lastSeen),
-    ),
-    links: objects(data.value.links).flatMap((l) =>
-      parseLink(address(l.source), address(l.target), l),
-    ),
-  };
+  return toMap(
+    receivedAt,
+    objects(data.value.nodes).flatMap((n) => parseNode(n.ieeeAddr, n.friendlyName, n, n.lastSeen)),
+    objects(data.value.links).flatMap((l) => parseLink(address(l.source), address(l.target), l)),
+  );
 }

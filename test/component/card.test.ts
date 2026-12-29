@@ -109,6 +109,20 @@ describe('card', () => {
     expect(content()).toContain('estimated');
   });
 
+  it('MAP-10 names the router that answered only in part', async () => {
+    const { hass } = fakeHass();
+    const partial = map(NOW);
+    for (const node of partial.attributes.nodes) node.failed = [];
+    partial.attributes.links.push({ source: '0x02', target: '0x01', lqi: 20, relationship: 1 });
+    hass.states[SENSOR] = partial;
+    const root = await mount(hass);
+    expect(root.querySelector('.partial')?.textContent).toContain('Incomplete answer');
+    expect(root.querySelector('section')?.textContent).toContain('Plug answered only in part');
+    card.hass = { ...hass, states: { ...hass.states, [SENSOR]: map(NOW) } };
+    await settle();
+    expect(content()).not.toContain('only in part');
+  });
+
   it('ROW-1 ROW-2 shows the kind of device and colours the battery by its level', async () => {
     const { hass } = fakeHass({
       callWS: async <T>() =>
