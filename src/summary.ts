@@ -11,7 +11,7 @@ export interface SummaryContext {
   show(id: string): void;
 }
 
-function explain({ i18n }: SummaryContext, cause: Cause): string {
+export function explain(i18n: Localizer, cause: Cause): string {
   if ('names' in cause) {
     const names = i18n.list(cause.names);
     return cause.rule === 'behind' || cause.rule === 'maybe'
@@ -33,7 +33,7 @@ function affected(ctx: SummaryContext, findings: Finding[]): TemplateResult {
           <span class="label">${node.name}</span>
           <ha-icon icon="mdi:chevron-right" aria-hidden="true"></ha-icon>
         </button>
-        ${causes.map((cause) => html`<p>${explain(ctx, cause)}</p>`)}
+        ${causes.map((cause) => html`<p>${explain(ctx.i18n, cause)}</p>`)}
       </li>`,
     )}
   </ul>`;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readDeviceData, zigbeeEntries } from '../../src/ha/device-data';
+import { readDeviceData, readDeviceInfo, zigbeeEntries } from '../../src/ha/device-data';
 import type { HassDevice, HassEntity, RegistryEntry } from '../../src/ha/types';
 
 const devices: Record<string, HassDevice> = {
@@ -25,6 +25,20 @@ const read = (list: RegistryEntry[], states: Record<string, HassEntity>) =>
 const percent = { device_class: 'battery', unit_of_measurement: '%' };
 
 describe('device data', () => {
+  it('DET-1 reads model and area from the registry', () => {
+    const device = { id: 'a', identifiers: devices.a?.identifiers ?? [] };
+    const info = (more: Partial<HassDevice>, areas?: Record<string, { name: string }>) =>
+      readDeviceInfo({ a: { ...device, ...more } }, areas).get('0x01');
+    expect(
+      info({ manufacturer: 'Acme', model: 'Plug', area_id: 'hall' }, { hall: { name: 'Hall' } }),
+    ).toEqual({ deviceId: 'a', model: 'Acme Plug', area: 'Hall' });
+    expect(info({ model: null, area_id: 'gone' })).toEqual({
+      deviceId: 'a',
+      model: null,
+      area: null,
+    });
+  });
+
   it('ROW-2 finds battery, link quality and last seen by unique_id and class', () => {
     const data = read(
       [

@@ -19,6 +19,8 @@ export interface Finding {
 export interface Diagnosis {
   kind: ProblemKind;
   findings: Finding[];
+  /** Devices that the entry of a dead router covers. They do not count on their own. */
+  covered: Finding[];
 }
 
 /** So many unavailable devices behind an unavailable router become one entry (INS-6). */
@@ -123,10 +125,14 @@ export function diagnose(
     }
   };
 
-  return problems.map(({ kind, items }) => ({
-    kind,
-    findings: items
-      .filter((device) => kind !== 'unavailable' || !grouped.has(device))
-      .map((device) => ({ device, causes: causes(kind, device) })),
-  }));
+  return problems.map(({ kind, items }) => {
+    const all = items.map((device) => ({ device, causes: causes(kind, device) }));
+    const isCovered = ({ device }: Finding): boolean =>
+      kind === 'unavailable' && grouped.has(device);
+    return {
+      kind,
+      findings: all.filter((item) => !isCovered(item)),
+      covered: all.filter(isCovered),
+    };
+  });
 }

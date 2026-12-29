@@ -1,0 +1,172 @@
+import { css, html, nothing, type TemplateResult } from 'lit';
+import type { LastBattery } from './ha/battery-history';
+import type { DeviceInfo } from './ha/device-data';
+import type { Localizer } from './i18n';
+import type { Device } from './model/insights';
+import { linkLevel, type Thresholds } from './model/link-quality';
+
+export interface DetailsContext {
+  i18n: Localizer;
+  now: number;
+  thresholds: Thresholds;
+  device: Device;
+  info: DeviceInfo | undefined;
+  parent: string | null;
+  /** Likely causes of its problems, as finished sentences. */
+  causes: string[];
+  lastBattery: LastBattery | null;
+  /** Null if the device has no branch. */
+  collapsed: boolean | null;
+  close(): void;
+  toggle(): void;
+  /** Null without an entity. */
+  moreInfo: (() => void) | null;
+  /** Null without access to the device page. */
+  devicePage: (() => void) | null;
+}
+
+function battery({ i18n, now, device, lastBattery }: DetailsContext): string | null {
+  if (device.battery !== null) return i18n.percent(device.battery);
+  if (!lastBattery) return device.hasBattery ? '–' : null;
+  return i18n.t('last_battery', {
+    percent: i18n.percent(lastBattery.percent),
+    time: i18n.relative(lastBattery.at, now),
+  });
+}
+
+export function renderDetails(ctx: DetailsContext): TemplateResult {
+  const { i18n, device, info, parent, now } = ctx;
+  const { node, entry, lqi, lastSeen } = device;
+  const coordinator = node.type === 'coordinator';
+  const level = i18n.t(`level_${linkLevel(lqi, ctx.thresholds)}`);
+  const link = lqi === null ? '–' : `${i18n.number(lqi)} (${level})`;
+  const seen =
+    lastSeen === null ? '–' : `${i18n.relative(lastSeen, now)} (${i18n.dateTime(lastSeen)})`;
+  const facts: [string, string | null][] = [
+    [i18n.t('area'), info?.area ?? null],
+    [i18n.t('model'), info?.model ?? null],
+    [i18n.t('parent'), coordinator ? null : (parent ?? i18n.t('unrouted'))],
+    [i18n.t('hops'), coordinator || !entry ? null : i18n.number(entry.hops)],
+    [i18n.t('link_quality'), coordinator ? null : link],
+    [i18n.t('battery'), battery(ctx)],
+    [i18n.t('last_seen'), coordinator ? null : seen],
+  ];
+  const action = (icon: string, text: string, run: (() => void) | null) =>
+    run
+      ? html`<button type="button" class="action" @click=${run}>
+          <ha-icon .icon=${icon} aria-hidden="true"></ha-icon>${text}
+        </button>`
+      : nothing;
+
+  return html`<div class="sheet">
+    <div class="head">
+      <div class="heading">
+        <h2 id="details-title">${node.name}</h2>
+        <div class="time">${i18n.t(node.type)}</div>
+      </div>
+      <button type="button" class="close" aria-label=${i18n.t('close')} @click=${ctx.close}>
+        <ha-icon icon="mdi:close" aria-hidden="true"></ha-icon>
+      </button>
+    </div>
+    ${ctx.causes.map(
+      (cause) => html`<p class="message warn">
+        <ha-icon icon="mdi:alert" aria-hidden="true"></ha-icon><span>${cause}</span>
+      </p>`,
+    )}
+    <dl>
+      ${facts.map(([name, value]) =>
+        value === null ? nothing : html`<div><dt>${name}</dt><dd>${value}</dd></div>`,
+      )}
+    </dl>
+    <div class="actions">
+      ${action('mdi:information-outline', i18n.t('more_info'), ctx.moreInfo)}
+      ${action('mdi:cog', i18n.t('device_page'), ctx.devicePage)}
+      ${action(
+        ctx.collapsed ? 'mdi:chevron-right' : 'mdi:chevron-down',
+        i18n.t(ctx.collapsed ? 'expand_branch' : 'collapse_branch'),
+        ctx.collapsed === null ? null : ctx.toggle,
+      )}
+    </div>
+  </div>`;
+}
+
+export const detailsStyles = css`
+  dialog {
+    box-sizing: border-box;
+    width: min(420px, calc(100vw - 32px));
+    max-height: 85vh;
+    padding: 0;
+    border: 0;
+    border-radius: 16px;
+    overflow: auto;
+    color: var(--primary-text-color, #212121);
+    background: var(--card-background-color, #fff);
+  }
+  dialog::backdrop {
+    background: rgb(0 0 0 / 45%);
+  }
+  .sheet {
+    padding: 16px;
+  }
+  .head {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .head h2 {
+    overflow-wrap: anywhere;
+  }
+  .close {
+    flex: 0 0 44px;
+    height: 44px;
+    margin: -8px -8px 0 0;
+  }
+  dl {
+    margin: 8px 0;
+    font-size: 14px;
+  }
+  dl div {
+    display: flex;
+    gap: 12px;
+    padding: 8px;
+    border-bottom: 1px solid var(--divider-color, #c7c7c7);
+    line-height: 20px;
+  }
+  dt {
+    flex: 0 0 45%;
+    color: var(--secondary-text-color, #5f6368);
+  }
+  dd {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .action {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 22px;
+    background: color-mix(in srgb, var(--primary-color, #03a9f4) 16%, transparent);
+    --mdc-icon-size: 18px;
+  }
+  /* A bottom sheet on phones. */
+  @media (max-width: 600px) {
+    dialog {
+      width: 100vw;
+      max-width: 100vw;
+      margin: auto 0 0;
+      border-radius: 16px 16px 0 0;
+    }
+    .sheet {
+      padding-bottom: calc(16px + env(safe-area-inset-bottom));
+    }
+  }
+`;

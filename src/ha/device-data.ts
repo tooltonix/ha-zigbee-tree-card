@@ -1,4 +1,4 @@
-import type { HassDevice, HassEntity, RegistryEntry } from './types';
+import type { HassDevice, HassEntity, HomeAssistant, RegistryEntry } from './types';
 
 export type DeviceKind =
   | 'thermostat'
@@ -18,6 +18,7 @@ export interface DeviceData {
   /** What the device is, judged by its entities. */
   kind: DeviceKind | null;
   battery: number | null;
+  batteryEntity: string | null;
   /** There is a battery level, even if it is unknown right now. */
   hasBattery: boolean;
   lqi: number | null;
@@ -64,6 +65,29 @@ function addresses(devices: Record<string, HassDevice>): Map<string, string> {
   return result;
 }
 
+export interface DeviceInfo {
+  deviceId: string;
+  model: string | null;
+  area: string | null;
+}
+
+/** Model and area by IEEE address. */
+export function readDeviceInfo(
+  devices: Record<string, HassDevice>,
+  areas: HomeAssistant['areas'] = {},
+): Map<string, DeviceInfo> {
+  const result = new Map<string, DeviceInfo>();
+  for (const [deviceId, address] of addresses(devices)) {
+    const { manufacturer, model, area_id } = devices[deviceId] as HassDevice;
+    result.set(address, {
+      deviceId,
+      model: [manufacturer, model].filter(Boolean).join(' ') || null,
+      area: (area_id && areas[area_id]?.name) || null,
+    });
+  }
+  return result;
+}
+
 /** Entity registry entries of Zigbee devices, grouped by IEEE address. */
 export function zigbeeEntries(
   devices: Record<string, HassDevice>,
@@ -99,6 +123,7 @@ function read(
   const data: DeviceData = {
     kind: null,
     battery: null,
+    batteryEntity: null,
     hasBattery: false,
     lqi: null,
     lastSeen: null,
@@ -135,6 +160,7 @@ function read(
     ) {
       data.battery = number(state.state);
       data.hasBattery = true;
+      data.batteryEntity = entry.entity_id;
     }
   }
   data.kind = KINDS.find(([, signs]) => signs.some((sign) => features.has(sign)))?.[0] ?? null;
