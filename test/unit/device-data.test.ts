@@ -98,4 +98,58 @@ describe('device data', () => {
     ];
     expect(zigbeeEntries(devices, list).size).toBe(0);
   });
+
+  const sensor = (device_class: string) => state('1', { device_class });
+  it.each([
+    [
+      'a thermostat, although it has a switch and a temperature',
+      'thermostat',
+      {
+        'switch.a': state('on'),
+        'sensor.a': sensor('temperature'),
+        'climate.a': state('heat'),
+      },
+    ],
+    [
+      'a plug, although it measures',
+      'plug',
+      {
+        'sensor.a': sensor('temperature'),
+        'switch.a': state('on'),
+      },
+    ],
+    ['a plug whose switch is not in use', 'plug', { 'sensor.a': sensor('power') }],
+    ['a lamp', 'light', { 'light.a': state('on') }],
+    ['a climate sensor', 'thermometer', { 'sensor.a': sensor('humidity') }],
+    [
+      'a door contact that measures temperature',
+      'door',
+      {
+        'sensor.a': sensor('temperature'),
+        'binary_sensor.a': sensor('door'),
+      },
+    ],
+    ['a window contact', 'window', { 'binary_sensor.a': sensor('window') }],
+    ['a motion sensor', 'motion', { 'binary_sensor.a': sensor('occupancy') }],
+    ['a leak sensor', 'water', { 'binary_sensor.a': sensor('moisture') }],
+    ['a smoke detector', 'smoke', { 'binary_sensor.a': sensor('smoke') }],
+    ['an unknown device', null, { 'sensor.a': sensor('voltage'), 'update.a': state('off') }],
+  ] as const)('ROW-1 recognises %s', (_, kind, states) => {
+    const list = Object.keys(states).map((id) => entry(id));
+    expect(read(list, states)?.kind).toBe(kind);
+  });
+
+  it('ROW-1 ignores diagnostic and configuration entities when it recognises a device', () => {
+    const list = [
+      entry('switch.child_lock', { entity_category: 'config' }),
+      entry('sensor.chip', { entity_category: 'diagnostic' }),
+      entry('binary_sensor.a'),
+    ];
+    const states = {
+      'switch.child_lock': state('off'),
+      'sensor.chip': sensor('temperature'),
+      'binary_sensor.a': sensor('window'),
+    };
+    expect(read(list, states)?.kind).toBe('window');
+  });
 });

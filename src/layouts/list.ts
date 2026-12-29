@@ -1,7 +1,8 @@
 import { css, html, nothing, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
-import type { DeviceData } from '../ha/device-data';
+import type { DeviceData, DeviceKind } from '../ha/device-data';
 import type { Localizer } from '../i18n';
+import { batteryLevel } from '../model/battery';
 import { linkBars, linkLevel, type Thresholds } from '../model/link-quality';
 import type { MeshNode, MeshTree, TreeNode } from '../model/types';
 
@@ -26,12 +27,26 @@ function batteryIcon(level: number | null): string {
   return step === 0 ? 'mdi:battery-outline' : `mdi:battery-${step * 10}`;
 }
 
-const deviceIcon = (node: MeshNode, battery: number | null): string =>
-  node.type === 'coordinator'
-    ? 'mdi:usb-flash-drive'
-    : node.type === 'router'
-      ? 'mdi:router-wireless'
-      : batteryIcon(battery);
+const KIND_ICONS: Record<DeviceKind, string> = {
+  thermostat: 'mdi:thermostat',
+  lock: 'mdi:lock',
+  cover: 'mdi:window-shutter',
+  fan: 'mdi:fan',
+  light: 'mdi:lightbulb',
+  smoke: 'mdi:smoke-detector',
+  water: 'mdi:water-alert',
+  motion: 'mdi:motion-sensor',
+  window: 'mdi:window-closed-variant',
+  door: 'mdi:door',
+  plug: 'mdi:power-plug',
+  thermometer: 'mdi:thermometer',
+};
+
+function deviceIcon(node: MeshNode, data: DeviceData | undefined): string {
+  if (node.type === 'coordinator') return 'mdi:usb-flash-drive';
+  if (data?.kind) return KIND_ICONS[data.kind];
+  return node.type === 'router' ? 'mdi:router-wireless' : batteryIcon(data?.battery ?? null);
+}
 
 /** Link quality to show: the live value, else the one from the map. */
 const quality = (entry: TreeNode | null, data: DeviceData | undefined): number | null =>
@@ -63,7 +78,7 @@ function row(
   const entityId = data?.mainEntity;
 
   const content = html`
-    <span class="icon"><ha-icon .icon=${deviceIcon(node, battery)} aria-hidden="true"></ha-icon></span>
+    <span class="icon"><ha-icon .icon=${deviceIcon(node, data)} aria-hidden="true"></ha-icon></span>
     <span class="text">
       <span class="name">
         ${
@@ -79,7 +94,7 @@ function row(
         ${
           battery === null
             ? nothing
-            : html`<span class="battery">
+            : html`<span class="battery ${batteryLevel(battery)}">
                 <ha-icon .icon=${batteryIcon(battery)} aria-hidden="true"></ha-icon>
                 <span class="sr">${i18n.t('battery')} </span>${i18n.percent(battery)}
               </span>`
@@ -325,6 +340,18 @@ export const listStyles = css`
     align-items: center;
     gap: 2px;
     white-space: nowrap;
+  }
+  .battery {
+    --mdc-icon-size: 16px;
+  }
+  .battery.good ha-icon {
+    color: var(--success-color, #43a047);
+  }
+  .battery.weak ha-icon {
+    color: var(--warning-color, #ffa600);
+  }
+  .battery.poor ha-icon {
+    color: var(--error-color, #db4437);
   }
   .warning {
     flex: none;

@@ -118,6 +118,7 @@ Names and entity IDs are translated and editable, so they are not used for match
 | Last seen | Entity registry `unique_id` ends with `_last_seen_zigbee2mqtt`; fallback: `last_seen` from the map |
 | Area, model | Device registry |
 | Battery type | Battery Notes entity on the same device; optional library |
+| Kind of device | Domain and device class of its entities, first match: climate, lock, cover, fan, light, smoke, moisture, motion, window, door, switch or power, temperature or humidity. Diagnostic and configuration entities are skipped. |
 | Main entity | First match by domain: climate, light, cover, lock, fan, switch, binary_sensor, sensor. Diagnostic and configuration entities are skipped. |
 
 Zigbee2MQTT creates the link quality and last seen entities **disabled by default**. The card must be useful without them. The README explains how to enable them for live values.

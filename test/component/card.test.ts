@@ -109,6 +109,33 @@ describe('card', () => {
     expect(content()).toContain('estimated');
   });
 
+  it('ROW-1 ROW-2 shows the kind of device and colours the battery by its level', async () => {
+    const { hass } = fakeHass({
+      callWS: async <T>() =>
+        ['sensor.temperature', 'sensor.battery'].map((entity_id) => ({
+          entity_id,
+          device_id: 'd2',
+          unique_id: entity_id,
+          disabled_by: null,
+          hidden_by: null,
+          entity_category: entity_id === 'sensor.battery' ? 'diagnostic' : null,
+        })) as T,
+    });
+    hass.devices.d2 = { id: 'd2', identifiers: [['mqtt', 'zigbee2mqtt_0x03']] };
+    hass.states['sensor.temperature'] = {
+      state: '20',
+      attributes: { device_class: 'temperature' },
+    };
+    hass.states['sensor.battery'] = {
+      state: '15',
+      attributes: { device_class: 'battery', unit_of_measurement: '%' },
+    };
+    const root = await mount(hass);
+    const icon = root.querySelector('section .icon ha-icon') as HTMLElement & { icon: string };
+    expect(icon.icon).toBe('mdi:thermometer');
+    expect(root.querySelector('section .battery.poor')?.textContent).toContain('15');
+  });
+
   it('ROW-6 colours the bars by the own link, not by that of the parent router', async () => {
     const poorRouter = map(NOW);
     poorRouter.attributes.links = [
