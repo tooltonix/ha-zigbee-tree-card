@@ -33,7 +33,7 @@ jobs:
       fail-fast: false
       matrix:
         # The minimum from hacs.json and the current stable version.
-        home-assistant: ['2026.11', '2026.12']
+        home-assistant: ["2026.11", "2026.12"]
     env:
       HA_VERSION: ${{ matrix.home-assistant }}
     steps:
