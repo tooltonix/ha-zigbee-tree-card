@@ -2,7 +2,7 @@
 
 Your Zigbee mesh on a Home Assistant dashboard, as a compact list for the phone.
 
-> **Status:** early. Version 0.1 shows the list view. The Tree and Radial layouts, search and device details come later, see the [roadmap](docs/roadmap.md).
+> **Status:** early. Version 0.1 shows the list view. The Tree and Radial layouts come later, see the [roadmap](docs/roadmap.md).
 
 **[Try the demo](https://tooltonix.github.io/ha-zigbee-tree-card/)** (all devices in it are invented)
 
@@ -18,7 +18,8 @@ Your Zigbee mesh on a Home Assistant dashboard, as a compact list for the phone.
 - Link quality as a number and as bars.
 - When each device was last seen, and the battery level of battery devices.
 - A warning for devices that are unavailable or not seen for a long time.
-- A summary of problems at the top, such as unavailable devices, poor links and low batteries. Tap an entry to see the devices, with the likely cause and a next step.
+- A summary of problems at the top, such as unavailable devices, poor links and low batteries. Tap an entry to see the devices, with the likely cause and a next step. The tree then shows only these devices.
+- Search by name, area or model, and filters for routers, end devices, weak links and most hops.
 - Routers that did not answer the scan, or only in part.
 - Devices without a usable link, under **No route reported**.
 

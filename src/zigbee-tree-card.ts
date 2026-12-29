@@ -10,6 +10,7 @@ import { listStyles, renderList } from './layouts/list';
 import { buildTree } from './model/build-tree';
 import { type Diagnosis, diagnose } from './model/diagnosis';
 import {
+  type Device,
   describeDevice,
   findEntry,
   findProblems,
@@ -17,8 +18,10 @@ import {
   type ProblemKind,
   pathTo,
 } from './model/insights';
+import { applyFilters, type Filter, search, withPaths } from './model/search';
 import type { MeshTree, NetworkMap } from './model/types';
 import { Scan } from './scan';
+import { renderSearch, searchStyles } from './search-bar';
 import { LiveSource, loadCachedMap, requestScan } from './sources/z2m-live';
 import { parseMapSensor } from './sources/zigbee2mqtt';
 import { explain, renderSummary, summaryStyles } from './summary';
@@ -42,6 +45,18 @@ export class ZigbeeTreeCard extends LitElement {
   private readonly collapsed = new Set<string>();
   private openProblem: ProblemKind | null = null;
   private selected: string | null = null;
+  private searchOpen = false;
+  private query = '';
+  private readonly filters = new Set<Filter>();
+  /** Expand the branches of all visible devices with the next update. */
+  private reveal = false;
+  private jump: ReturnType<typeof setTimeout> | undefined;
+  /** Derived from the map, the live values, the filters and the search. */
+  private devices: Device[] = [];
+  private problems: Diagnosis[] = [];
+  private filtered: string[] | null = null;
+  private visible: Set<string> | null = null;
+  private found: string[] = [];
   private detailsOpen = false;
   private lastBattery: LastBattery | null = null;
   private readonly scan = new Scan(() => this.changed());
@@ -100,6 +115,7 @@ export class ZigbeeTreeCard extends LitElement {
     super.disconnectedCallback();
     clearInterval(this.clock);
     clearTimeout(this.reload);
+    clearTimeout(this.jump);
     this.stopLive();
     this.scan.reset();
     void this.registryEvents?.then((unsubscribe) => unsubscribe?.());
@@ -229,6 +245,8 @@ export class ZigbeeTreeCard extends LitElement {
     this.watched = new Set([...entries.values()].flat().map((entry) => entry.entity_id));
     this.data = readDeviceData(hass.states, entries);
 
+    this.derive();
+
     if (hass.connected === false) this.scan.disconnected();
     this.scan.observe(this.map?.scannedAt ?? null);
   }
@@ -271,28 +289,128 @@ export class ZigbeeTreeCard extends LitElement {
     this.changed();
   }
 
-  private diagnosis(tree: MeshTree, now: number) {
+  private derive(): void {
+    const { tree } = this;
+    if (!tree) {
+      this.devices = [];
+      this.problems = [];
+      this.filtered = this.visible = null;
+      this.found = [];
+      return;
+    }
     const { stale_after: staleAfter, battery_low: batteryLow, thresholds } = this.config;
-    const limits = { now, staleAfter, batteryLow, thresholds };
-    const devices = listDevices(tree, this.data, limits);
-    return diagnose(tree, devices, findProblems(devices, limits), batteryLow);
+    const limits = { now: Date.now(), staleAfter, batteryLow, thresholds };
+    this.devices = listDevices(tree, this.data, limits);
+    this.problems = diagnose(tree, this.devices, findProblems(this.devices, limits), batteryLow);
+
+    const problem = this.problems.find(({ kind }) => kind === this.openProblem);
+    // A solved problem no longer filters.
+    if (!problem) this.openProblem = null;
+    if (!problem && this.filters.size === 0) this.filtered = this.visible = null;
+    else {
+      const affected = problem?.findings
+        .concat(problem.covered)
+        .map(({ device }) => device.node.id);
+      this.filtered = applyFilters(this.devices, this.filters, thresholds).filter(
+        (id) => affected?.includes(id) ?? true,
+      );
+      this.visible = withPaths(tree, this.filtered);
+      if (this.reveal) for (const id of this.visible) this.collapsed.delete(id);
+    }
+    this.reveal = false;
+    this.found = this.find();
+  }
+
+  /** The search looks at what the filters leave. */
+  private find(): string[] {
+    const hass = this.hass;
+    if (!hass || !this.query.trim()) return [];
+    const info = readDeviceInfo(hass.devices, hass.areas);
+    const { filtered } = this;
+    return search(
+      filtered ? this.devices.filter(({ node }) => filtered.includes(node.id)) : this.devices,
+      ({ node }) => [node.name, info.get(node.id)?.area, info.get(node.id)?.model],
+      this.query,
+    );
+  }
+
+  private filterChanged(): void {
+    this.selected = null;
+    this.reveal = true;
+    this.changed();
   }
 
   private toggleProblem(kind: ProblemKind): void {
     this.openProblem = this.openProblem === kind ? null : kind;
-    this.selected = null;
+    this.filterChanged();
+  }
+
+  private toggleFilter(filter: Filter): void {
+    if (!this.filters.delete(filter)) {
+      this.filters.add(filter);
+      // Nothing is both.
+      if (filter === 'router') this.filters.delete('end_device');
+      if (filter === 'end_device') this.filters.delete('router');
+    }
+    this.filterChanged();
+  }
+
+  private select(id: string): void {
+    if (this.tree) for (const parent of pathTo(this.tree, id)) this.collapsed.delete(parent);
+    this.selected = id;
     this.changed();
   }
 
+  private rowOf(id: string): HTMLElement | null | undefined {
+    return this.shadowRoot?.querySelector<HTMLElement>(`[data-focus="m:${CSS.escape(id)}"]`);
+  }
+
   private async showDevice(id: string): Promise<void> {
-    if (!this.tree) return;
-    for (const parent of pathTo(this.tree, id)) this.collapsed.delete(parent);
-    this.selected = id;
-    this.changed();
+    if (this.visible && !this.visible.has(id)) this.filters.clear();
+    this.select(id);
     await this.updateComplete;
-    const row = this.shadowRoot?.querySelector<HTMLElement>(`[data-focus="m:${CSS.escape(id)}"]`);
+    const row = this.rowOf(id);
     row?.focus({ preventScroll: true });
     row?.scrollIntoView({ block: 'center' });
+  }
+
+  /** Selects a match. The focus stays in the search field. */
+  private showMatch(id: string | undefined, delay: number): void {
+    clearTimeout(this.jump);
+    if (id === undefined) {
+      this.selected = null;
+      this.changed();
+      return;
+    }
+    this.select(id);
+    this.jump = setTimeout(() => this.rowOf(id)?.scrollIntoView({ block: 'nearest' }), delay);
+  }
+
+  private setQuery(query: string): void {
+    this.query = query;
+    // The page must not jump with every letter.
+    this.showMatch(this.find()[0], 400);
+  }
+
+  private nextMatch(): void {
+    const matches = this.found;
+    if (matches.length === 0) return;
+    const current = this.selected === null ? -1 : matches.indexOf(this.selected);
+    this.showMatch(matches[(current + 1) % matches.length], 0);
+  }
+
+  private toggleSearch(): void {
+    this.searchOpen = !this.searchOpen;
+    if (!this.searchOpen) {
+      this.clear();
+      return;
+    }
+    this.changed();
+    void this.updateComplete.then(() => this.shadowRoot?.querySelector('input')?.focus());
+  }
+
+  private get active(): boolean {
+    return this.selected !== null || this.filtered !== null || this.query !== '';
   }
 
   private openDetails(id: string): void {
@@ -326,7 +444,11 @@ export class ZigbeeTreeCard extends LitElement {
   }
 
   private clear(): void {
+    clearTimeout(this.jump);
     this.selected = null;
+    this.query = '';
+    this.filters.clear();
+    this.openProblem = null;
     this.changed();
   }
 
@@ -336,7 +458,8 @@ export class ZigbeeTreeCard extends LitElement {
   }
 
   private onKey(event: KeyboardEvent): void {
-    if (event.key !== 'Escape' || this.detailsOpen || this.selected === null) return;
+    if (event.key !== 'Escape' || this.detailsOpen || !this.active) return;
+    event.preventDefault();
     event.stopPropagation();
     this.clear();
   }
@@ -371,7 +494,7 @@ export class ZigbeeTreeCard extends LitElement {
     </div>`;
   }
 
-  private details(tree: MeshTree, now: number, problems: Diagnosis[]) {
+  private details(tree: MeshTree, now: number) {
     const { i18n, map, selected } = this;
     const node = map?.nodes.find(({ id }) => id === selected);
     if (!this.detailsOpen || !node) return nothing;
@@ -387,7 +510,7 @@ export class ZigbeeTreeCard extends LitElement {
       device: describeDevice(node, entry, data, { now, staleAfter: this.config.stale_after }),
       info,
       parent: map?.nodes.find(({ id }) => id === parentId)?.name ?? null,
-      causes: problems.flatMap(({ findings, covered }) =>
+      causes: this.problems.flatMap(({ findings, covered }) =>
         [...findings, ...covered]
           .filter(({ device }) => device.node.id === node.id)
           .flatMap(({ causes }) => causes.map((cause) => explain(i18n, cause))),
@@ -404,6 +527,16 @@ export class ZigbeeTreeCard extends LitElement {
     });
   }
 
+  private activeText(selected: string | undefined): string {
+    const { t, number } = this.i18n;
+    if (selected !== undefined) return t('path_of', { name: selected });
+    if (!this.filtered) return t('no_match');
+    return t('filtered', {
+      count: number(this.filtered.length),
+      total: number(this.devices.length),
+    });
+  }
+
   protected override render() {
     if (!this.hass) return nothing;
     const { i18n, map, tree } = this;
@@ -412,7 +545,6 @@ export class ZigbeeTreeCard extends LitElement {
     const status = this.scan.status;
     const scanning = status === 'scanning';
     const scannedAt = map?.scannedAt ?? null;
-    const problems = tree ? this.diagnosis(tree, now) : [];
     const selected = map?.nodes.find(({ id }) => id === this.selected);
     const empty = !map || map.nodes.length === 0;
 
@@ -426,6 +558,20 @@ export class ZigbeeTreeCard extends LitElement {
               : html`<div class="time">${t('scanned', { time: i18n.dateTime(scannedAt) })}</div>`
           }
         </div>
+        ${
+          empty
+            ? nothing
+            : html`<button
+                type="button"
+                class="search-toggle"
+                data-focus="search-toggle"
+                aria-label=${t('search_filter')}
+                aria-expanded=${this.searchOpen ? 'true' : 'false'}
+                @click=${() => this.toggleSearch()}
+              >
+                <ha-icon icon="mdi:magnify" aria-hidden="true"></ha-icon>
+              </button>`
+        }
         ${
           this.canScan()
             ? html`<button
@@ -468,8 +614,23 @@ export class ZigbeeTreeCard extends LitElement {
                 toggle: (kind) => this.toggleProblem(kind),
                 show: (id) => void this.showDevice(id),
               },
-              problems,
+              this.problems,
             )}
+            ${
+              this.searchOpen
+                ? renderSearch({
+                    i18n,
+                    query: this.query,
+                    matches: this.found.length,
+                    current: selected ? this.found.indexOf(selected.id) + 1 : 0,
+                    filters: this.filters,
+                    search: (query) => this.setQuery(query),
+                    next: () => this.nextMatch(),
+                    toggle: (filter) => this.toggleFilter(filter),
+                  })
+                : nothing
+            }
+            ${this.filtered?.length === 0 ? this.message('info', t('no_filter_match')) : nothing}
             ${renderList(
               {
                 i18n,
@@ -479,6 +640,8 @@ export class ZigbeeTreeCard extends LitElement {
                 data: this.data,
                 collapsed: this.collapsed,
                 selected: selected?.id ?? null,
+                matches: new Set(this.found),
+                visible: this.visible,
                 path: selected ? new Set([...pathTo(tree, selected.id), selected.id]) : null,
                 toggle: (id) => this.toggle(id),
                 open: (id) => this.openDetails(id),
@@ -491,9 +654,9 @@ export class ZigbeeTreeCard extends LitElement {
                 : nothing
             }
             ${
-              selected
+              this.active
                 ? html`<div class="selection">
-                    <span>${t('path_of', { name: selected.name })}</span>
+                    <span>${this.activeText(selected?.name)}</span>
                     <button type="button" data-focus="clear" @click=${() => this.clear()}>
                       ${t('clear')}
                     </button>
@@ -507,7 +670,7 @@ export class ZigbeeTreeCard extends LitElement {
                 // A click on the backdrop hits the dialog itself.
                 if (event.target === event.currentTarget) this.leaveDetails(() => {});
               }}
-            >${this.details(tree, now, problems)}</dialog>`
+            >${this.details(tree, now)}</dialog>`
       }
     </ha-card>`;
   }
@@ -516,6 +679,7 @@ export class ZigbeeTreeCard extends LitElement {
     listStyles,
     summaryStyles,
     detailsStyles,
+    searchStyles,
     css`
       :host {
         display: block;
@@ -546,6 +710,10 @@ export class ZigbeeTreeCard extends LitElement {
       .time {
         font-size: 12px;
         color: var(--secondary-text-color, #5f6368);
+      }
+      .search-toggle {
+        flex: 0 0 44px;
+        height: 44px;
       }
       .scan {
         display: inline-flex;

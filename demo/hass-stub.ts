@@ -12,6 +12,8 @@ const SHAPES: Record<string, string> = {
   'mdi:check-circle-outline': 'M4 12l2-2 4 4 8-8 2 2-10 10z',
   'mdi:close': 'M5 7l2-2 5 5 5-5 2 2-5 5 5 5-2 2-5-5-5 5-2-2 5-5z',
   'mdi:cog': 'M10 3h4v3l3-1 2 3-2 2v4l2 2-2 3-3-1v3h-4v-3l-3 1-2-3 2-2v-4L5 8l2-3 3 1z',
+  'mdi:magnify':
+    'M10 3a7 7 0 1 0 4 12.7l5 5 2-2-5-5A7 7 0 0 0 10 3zm0 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8z',
   'mdi:refresh': 'M12 4a8 8 0 1 0 8 8h-3a5 5 0 1 1-5-5v3l6-4.5L12 1z',
   'mdi:help-circle-outline': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm-1 4h2v7h-2zm0 8h2v2h-2z',
   'mdi:information-outline': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm-1 4h2v2h-2zm0 4h2v6h-2z',

@@ -17,6 +17,10 @@ export interface ListContext {
   selected: string | null;
   /** The selected device and its way to the coordinator. Null: nothing is selected. */
   path: ReadonlySet<string> | null;
+  /** Devices found by the search. */
+  matches: ReadonlySet<string>;
+  /** Devices that pass the filters, with their paths. Null: no filter is set. */
+  visible: ReadonlySet<string> | null;
   toggle(id: string): void;
   /** Selects a device and opens its details. */
   open(id: string): void;
@@ -74,7 +78,8 @@ function row(
   const strength = linkLevel(lqi, ctx.thresholds);
   const bars = linkBars(lqi, ctx.thresholds);
   const open = !ctx.collapsed.has(node.id);
-  const place = ctx.path === null ? '' : ctx.path.has(node.id) ? 'path' : 'faded';
+  const match = ctx.matches.has(node.id);
+  const place = ctx.path === null ? '' : ctx.path.has(node.id) ? 'path' : match ? '' : 'faded';
 
   const content = html`
     <span class="icon"><ha-icon .icon=${deviceIcon(node, data)} aria-hidden="true"></ha-icon>${
@@ -140,7 +145,7 @@ function row(
     }
   `;
 
-  return html`<div class="row ${warning ? 'dim' : ''} ${children ? 'parent' : ''} ${place} ${ctx.selected === node.id ? 'selected' : ''}">
+  return html`<div class="row ${warning ? 'dim' : ''} ${children ? 'parent' : ''} ${place} ${match ? 'match' : ''} ${ctx.selected === node.id ? 'selected' : ''}">
     ${
       children
         ? html`<button
@@ -170,8 +175,11 @@ function row(
   </div>`;
 }
 
+const isVisible = (ctx: ListContext, node: MeshNode): boolean => ctx.visible?.has(node.id) ?? true;
+
 function branch(ctx: ListContext, entry: TreeNode): TemplateResult {
-  const { node, children } = entry;
+  const { node } = entry;
+  const children = entry.children.filter((child) => isVisible(ctx, child.node));
   const { lqi } = describeDevice(node, entry, ctx.data.get(node.id), ctx);
   const level = linkLevel(lqi, ctx.thresholds);
   return html`<li class=${level}>
@@ -200,10 +208,11 @@ export function renderList(ctx: ListContext, tree: MeshTree): TemplateResult {
     ...(tree.root ? incompleteRouters(tree.root) : []),
     ...tree.unrouted.filter((node) => node.incomplete).map((node) => node.name),
   ];
+  const unrouted = tree.unrouted.filter((node) => isVisible(ctx, node));
   return html`
-    ${tree.root ? html`<ul class="tree">${branch(ctx, tree.root)}</ul>` : nothing}
+    ${tree.root && isVisible(ctx, tree.root.node) ? html`<ul class="tree">${branch(ctx, tree.root)}</ul>` : nothing}
     ${
-      tree.unrouted.length > 0
+      unrouted.length > 0
         ? html`<section>
             <h3>${ctx.i18n.t('unrouted')}</h3>
             <p>${ctx.i18n.t('unrouted_text')}</p>
@@ -216,7 +225,7 @@ export function renderList(ctx: ListContext, tree: MeshTree): TemplateResult {
             }
             <ul class="flat">
               ${repeat(
-                tree.unrouted,
+                unrouted,
                 (node) => node.id,
                 (node) => html`<li>${row(ctx, node, null, false)}</li>`,
               )}
@@ -300,6 +309,10 @@ export const listStyles = css`
     cursor: pointer;
     border-radius: 8px;
   }
+  .row.match .label {
+    text-decoration: underline 2px var(--primary-color, #03a9f4);
+    text-underline-offset: 3px;
+  }
   .row.path {
     border-radius: 8px;
     background: color-mix(in srgb, var(--primary-color, #03a9f4) 8%, transparent);
@@ -322,6 +335,8 @@ export const listStyles = css`
     --mdc-icon-size: 18px;
   }
   .main {
+    /* Keeps a row that is scrolled to clear of the bar at the bottom. */
+    scroll-margin: 72px 0;
     flex: 1;
     min-width: 0;
     min-height: 48px;

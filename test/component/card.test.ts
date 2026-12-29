@@ -268,6 +268,8 @@ describe('card', () => {
     query('.problem')?.click();
     await settle();
     expect(query('.affected button')).not.toBeNull();
+    query('.search-toggle')?.click();
+    await settle();
     query('button.main')?.click();
     await settle();
     expect(query<HTMLDialogElement>('dialog')?.open).toBe(true);
@@ -421,6 +423,69 @@ describe('card', () => {
     query('[data-focus="clear"]')?.click();
     await settle();
     expect(names('.row.faded')).toEqual([]);
+  });
+
+  const labels = (selector = '.row') =>
+    [...(card.shadowRoot?.querySelectorAll(`${selector} .label`) ?? [])].map((l) => l.textContent);
+  const press = async (selector: string) => {
+    query(selector)?.click();
+    await settle();
+  };
+
+  it('INS-1 FIND-3 FIND-4 an open problem filters the tree', async () => {
+    const root = await mount(fakeHass().hass);
+    await press('[data-focus="t:0x00"]');
+    expect(labels()).toEqual(['Coordinator', 'Lost']);
+    await press('[data-focus="s:stale"]');
+    // The device and its path, even if the branch was collapsed.
+    expect(labels()).toEqual(['Coordinator', 'Plug', EVIL]);
+    expect(root.querySelector('.selection')?.textContent).toContain('1 of 3 devices');
+    await press('[data-focus="clear"]');
+    expect(labels()).toHaveLength(4);
+    expect(query('.affected')).toBeNull();
+  });
+
+  it('FIND-1 searches, moves on with Enter and keeps the focus', async () => {
+    await mount(fakeHass({ areas: { hall: { name: 'Hall' } } }).hass);
+    await press('.search-toggle');
+    const input = query('input') as HTMLInputElement;
+    expect(card.shadowRoot?.activeElement).toBe(input);
+    const type = async (text: string) => {
+      input.value = text;
+      input.dispatchEvent(new InputEvent('input'));
+      await settle();
+    };
+    await type('l');
+    expect(labels('.row.match')).toEqual(['Plug', EVIL, 'Lost'].filter((name) => /l/i.test(name)));
+    expect(query('.count')?.textContent).toMatch(/^1 \/ \d$/);
+    const first = labels('.row.selected');
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await settle();
+    expect(query('.count')?.textContent).toMatch(/^2 \/ \d$/);
+    expect(labels('.row.selected')).not.toEqual(first);
+    expect(card.shadowRoot?.activeElement).toBe(input);
+    await type('nothing like this');
+    expect(query('.count')?.textContent).toBe('No match');
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await settle();
+    expect(input.value).toBe('');
+    expect(query('.selection')).toBeNull();
+  });
+
+  it('FIND-3 combines filters and says if nothing is left', async () => {
+    await mount(fakeHass().hass);
+    await press('.search-toggle');
+    await press('[data-focus="f:end_device"]');
+    expect(query('.selection')?.textContent).toContain('2 of 3 devices');
+    await press('[data-focus="f:router"]');
+    expect(query('[data-focus="f:end_device"]')?.getAttribute('aria-pressed')).toBe('false');
+    expect(labels()).toEqual(['Coordinator', 'Plug']);
+    await press('[data-focus="f:weak"]');
+    expect(content()).toContain('No device passes these filters');
+    expect(labels()).toEqual([]);
+    // Closing the search resets the filters.
+    await press('.search-toggle');
+    expect(labels()).toHaveLength(4);
   });
 
   it('PERF-1 does not re-render on unrelated state changes', async () => {
