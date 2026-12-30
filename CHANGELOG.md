@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.1](https://github.com/tooltonix/ha-zigbee-tree-card/compare/v0.5.0...v0.5.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* centre the number on the round buttons ([#31](https://github.com/tooltonix/ha-zigbee-tree-card/issues/31)) ([340bca0](https://github.com/tooltonix/ha-zigbee-tree-card/commit/340bca01fd63dcadf4aafdb6024b1401174381e1))
+* close the gaps found by the accessibility audit ([#34](https://github.com/tooltonix/ha-zigbee-tree-card/issues/34)) ([cea2d5e](https://github.com/tooltonix/ha-zigbee-tree-card/commit/cea2d5e21ad07b903483110a8ad178487f75b0b8))
+
 ## [0.5.0](https://github.com/tooltonix/ha-zigbee-tree-card/compare/v0.4.1...v0.5.0) (2026-12-30)
 
 
