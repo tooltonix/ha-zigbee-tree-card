@@ -374,7 +374,8 @@ export const listStyles = css`
     line-height: 1.45;
     text-align: center;
     color: var(--primary-text-color, #212121);
-    background: var(--card-background-color, #fff);
+    background-color: Canvas;
+    background-image: var(--ztc-surface);
     border: 1px solid var(--divider-color, #c7c7c7);
   }
   .text {

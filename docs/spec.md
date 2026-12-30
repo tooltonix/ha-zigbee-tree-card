@@ -177,7 +177,7 @@ These are our own rules. Where Home Assistant has a guideline, the rule links to
 | ID | Status | Requirement |
 |---|---|---|
 | USE-1 | done | The card looks and behaves like Home Assistant: `ha-card`, Material Design Icons through `ha-icon`, sentence case, and [theme variables](https://contributors.home-assistant.io/design/foundations/color/) for every colour. Fixed colours are only fallbacks and the shade behind dialogs. |
-| USE-2 | done | The card works with any theme. If the colours of the theme have enough contrast to each other, so have those the card mixes from them. |
+| USE-2 | done | The card works with any theme, see [Themes](#themes). |
 | USE-3 | done | The phone comes first: every function works at 320 px with one finger. Nothing is reachable by hover only, so whatever a tooltip says is also available by tapping or as text. |
 | USE-4 | done | Without any option the card shows the map, or says what is missing. |
 | USE-5 | done | [Empty](https://contributors.home-assistant.io/design/patterns/empty-states/), [loading](https://contributors.home-assistant.io/design/patterns/loading/) and [error](https://contributors.home-assistant.io/design/patterns/errors/) states say what is going on and, if the user can do something, what. The card never says "no map" while the map is still on its way. |
@@ -185,6 +185,18 @@ These are our own rules. Where Home Assistant has a guideline, the rule links to
 | USE-7 | done | Texts are short: a button label has at most 30 characters without inserted names and numbers, a sentence at most 20 words. Both languages. |
 | USE-8 | done | The layout does not jump: new live values, opening a panel, selecting a device or collapsing a branch never move the control that was just used. |
 | USE-9 | done | What an icon warns about can also be read as text in the details of the device. |
+
+### Themes
+
+Every theme for Home Assistant sets the same variables. The card supports themes through these variables only, never through the name of a theme. [themes.md](themes.md) lists them.
+
+| ID | Status | Requirement |
+|---|---|---|
+| THEME-1 | done | Every colour comes from a theme variable or is mixed from them. Fixed colours are only fallbacks and the shade behind dialogs. |
+| THEME-2 | done | If the colours of a theme have enough contrast to each other, so have those of the card: 4.5:1 for text, 3:1 for graphics. Checked in the default light and dark theme, in a theme with its own colours and in one with translucent cards. |
+| THEME-3 | done | With translucent cards, as in "glass" themes, nothing shines through panels, dialogs, the selection bar, badges and level numbers. The card itself stays translucent, as the theme intends. This also holds if the page colour is transparent. |
+| THEME-4 | done | Panels and dialogs use `--ha-dialog-surface-background` if the theme sets it, otherwise the card colour, like the dialogs of Home Assistant. |
+| THEME-5 | done | All text uses the font of the theme. Text sizes, and the round corners of buttons, panels and dialogs, are fixed on purpose: they belong to the layout that A11Y-13 to A11Y-15 check. |
 
 ### Language
 

@@ -4,13 +4,16 @@ import type { Locator, Page } from '@playwright/test';
 export interface Contrast {
   what: string;
   ratio: number;
+  /** What WCAG asks for. All text counts as small. */
+  least: number;
 }
 
 /**
- * The contrast of icons, bars, connector lines and borders to what is behind them, including the
- * opacity of all parents. Returns the lowest value of each kind.
+ * The contrast of text, icons, bars, connector lines and borders to what is behind them, including
+ * the opacity of all parents. Returns the lowest value of each kind. Text is measured here too,
+ * because axe skips it on the layered backgrounds of panels and dialogs.
  */
-export const graphics = (card: Locator): Promise<Contrast[]> =>
+export const contrasts = (card: Locator): Promise<Contrast[]> =>
   card.evaluate((host) => {
     type Colour = [number, number, number, number];
     const canvas = document.createElement('canvas');
@@ -51,13 +54,23 @@ export const graphics = (card: Locator): Promise<Contrast[]> =>
       }
       return path;
     };
+    /** The background: its colour, and on top of it layers that are gradients of a single colour. */
+    const fill = (style: CSSStyleDeclaration, below: Colour): Colour => {
+      const layers = style.backgroundImage.match(/(?:rgba?|color)\([^)]*\)/g) ?? [];
+      // Each layer names its colour twice, and the first layer is on top.
+      const colours = layers.filter((_, index) => index % 2 === 0).reverse();
+      return [style.backgroundColor, ...colours].reduce(
+        (under, css) => over(parse(css), under),
+        below,
+      );
+    };
     /** Colours of `colour` and of what is around it, painted from the page down to the element. */
     const paint = (path: Element[], colour: Colour, below: Colour, own: boolean): Colour[] => {
       const [element, ...rest] = path;
       if (!element) return [over(colour, below), below];
       const style = getComputedStyle(element);
-      const fill = rest.length > 0 || own ? parse(style.backgroundColor) : ([0, 0, 0, 0] as Colour);
-      const inner = paint(rest, colour, over(fill, below), own);
+      const filled = rest.length > 0 || own ? fill(style, below) : below;
+      const inner = paint(rest, colour, filled, own);
       return inner.map((layer) => over(layer, below, Number(style.opacity)));
     };
     const measure = (element: Element, css: string, own: boolean): number => {
@@ -66,9 +79,9 @@ export const graphics = (card: Locator): Promise<Contrast[]> =>
     };
 
     const root = host.shadowRoot as ShadowRoot;
-    const lowest = new Map<string, number>();
-    const note = (what: string, value: number) =>
-      lowest.set(what, Math.min(value, lowest.get(what) ?? 99));
+    const lowest = new Map<string, { value: number; least: number }>();
+    const note = (what: string, value: number, least = 3) =>
+      lowest.set(what, { value: Math.min(value, lowest.get(what)?.value ?? 99), least });
     const visible = (element: Element) =>
       element.checkVisibility() && !element.closest(':disabled, [aria-disabled=true]');
     // Behind an open dialog everything is inert.
@@ -81,6 +94,19 @@ export const graphics = (card: Locator): Promise<Contrast[]> =>
       return `in .${(element.closest('[class]')?.className ?? '').toString().trim()}`;
     };
 
+    for (const element of all('*:not(style, option, .sr, .sr *)')) {
+      const field = element.matches('input, select');
+      const text = [...element.childNodes].some(
+        (node) => node instanceof Text && node.data.trim() !== '',
+      );
+      if (!field && !text) continue;
+      const name = `${element.localName}.${element.className.toString().trim()}`;
+      note(
+        `text ${name} ${place(element)}`,
+        measure(element, getComputedStyle(element).color, true),
+        4.5,
+      );
+    }
     for (const icon of all('ha-icon')) {
       const kind = icon.closest('.battery, .icon, .failed, .partial, .chevron') ?? icon;
       const label = `icon ${kind.className.toString().trim() || icon.getAttribute('icon')}`;
@@ -110,7 +136,11 @@ export const graphics = (card: Locator): Promise<Contrast[]> =>
       );
       if (colour) note(`ring ${ring.className.trim()}`, measure(ring, colour[0], true));
     }
-    return [...lowest].map(([what, value]) => ({ what, ratio: Math.round(value * 100) / 100 }));
+    return [...lowest].map(([what, { value, least }]) => ({
+      what,
+      ratio: Math.round(value * 100) / 100,
+      least,
+    }));
   });
 
 /** Text that is cut off, lies on other text, or makes something scroll sideways. */

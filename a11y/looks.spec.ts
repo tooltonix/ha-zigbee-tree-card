@@ -1,10 +1,10 @@
 /** What can only be seen: contrast, text size, narrow windows, forced colours. */
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { change, setTheme, still, THEMES, type Theme } from './card';
-import { brokenText, graphics, largeText, wideText } from './measure';
+import { brokenText, contrasts, largeText, wideText } from './measure';
 import { enter, row, STATE_NAMES } from './states';
 
-test.describe('A11Y-11 USE-2: graphics have a contrast of 3:1', () => {
+test.describe('A11Y-10 A11Y-11 USE-2 THEME-2: text has a contrast of 4.5:1, graphics 3:1', () => {
   for (const name of STATE_NAMES) {
     test(name, async ({ page }) => {
       const card = await enter(page, name);
@@ -12,12 +12,114 @@ test.describe('A11Y-11 USE-2: graphics have a contrast of 3:1', () => {
       for (const theme of Object.keys(THEMES) as Theme[]) {
         await setTheme(page, theme);
         await still(page);
-        for (const { what, ratio } of await graphics(card)) {
-          if (ratio < 3) low.push(`${theme}: ${what} ${ratio}`);
+        for (const { what, ratio, least } of await contrasts(card)) {
+          if (ratio < least) low.push(`${theme}: ${what} ${ratio}`);
         }
       }
       expect(low).toEqual([]);
     });
+  }
+});
+
+/** The largest difference of a colour value, 0 to 255, between two screenshots. */
+const largestDifference = (page: Page, shots: string[]): Promise<number> =>
+  page.evaluate(async (shots) => {
+    const [one, two] = await Promise.all(
+      shots.map(async (data) => {
+        const image = new Image();
+        image.src = `data:image/png;base64,${data}`;
+        await image.decode();
+        const canvas = document.createElement('canvas');
+        canvas.width = image.width;
+        canvas.height = image.height;
+        const pen = canvas.getContext('2d') as CanvasRenderingContext2D;
+        pen.drawImage(image, 0, 0);
+        return pen.getImageData(0, 0, image.width, image.height).data;
+      }),
+    );
+    if (!one || one.length === 0 || one.length !== two?.length) throw new Error('not comparable');
+    return one.reduce((most, value, at) => Math.max(most, Math.abs(value - (two[at] ?? 0))), 0);
+  }, shots);
+
+test.describe('THEME-3: nothing shines through with a translucent theme', () => {
+  const places = {
+    'filter panel': 'dialog[open]',
+    'problem panel': 'dialog[open]',
+    details: 'dialog[open]',
+    selected: '.selection',
+    'deep levels': '.level',
+    filter: '.badge',
+  } as const;
+  // Some themes make the background of the page transparent too.
+  for (const backdrop of ['of its own colour', 'transparent']) {
+    for (const [name, selector] of Object.entries(places)) {
+      test(`${name}, page ${backdrop}`, async ({ page }) => {
+        const card = await enter(page, name as keyof typeof places, { theme: 'glass' });
+        const part = card.locator(selector).last();
+        await part.scrollIntoViewIfNeeded();
+        // Everything behind the part gets a strong colour. The part itself must not change.
+        const shot = async (colour: string) => {
+          await page.evaluate(
+            ([colour, clear]) => {
+              const { style } = document.documentElement;
+              if (clear) style.setProperty('--primary-background-color', 'transparent');
+              document.body.style.background = colour;
+            },
+            [colour, backdrop === 'transparent'] as const,
+          );
+          await still(page);
+          const box = await part.boundingBox();
+          if (!box) throw new Error('not visible');
+          // Without the round corners.
+          const x = box.x + box.width / 4;
+          const clip = { x, y: box.y + 2, width: box.width / 2, height: box.height - 4 };
+          return (await page.screenshot({ clip })).toString('base64');
+        };
+        const shots = [await shot('#ffffff'), await shot('#c00000')];
+        // The browser rounds the edges of letters differently by one step now and then. Even 2 %
+        // of the red would be four steps.
+        expect(await largestDifference(page, shots)).toBeLessThanOrEqual(2);
+        for (const { what, ratio, least } of await contrasts(card)) {
+          if (what.includes('badge')) expect(ratio, what).toBeGreaterThanOrEqual(least);
+        }
+      });
+    }
+  }
+});
+
+test('THEME-4: panels and dialogs take the colour that the theme has for dialogs', async ({
+  page,
+}) => {
+  for (const name of ['filter panel', 'details'] as const) {
+    const card = await enter(page, name);
+    await page.evaluate(() =>
+      document.documentElement.style.setProperty('--ha-dialog-surface-background', '#aabbcc'),
+    );
+    const image = await card
+      .locator('dialog[open]')
+      .evaluate((dialog) => getComputedStyle(dialog).backgroundImage);
+    expect(image, name).toContain('rgb(170, 187, 204)');
+  }
+});
+
+test('THEME-5: all text uses the font of the theme', async ({ page }) => {
+  for (const name of [
+    'deep levels',
+    'filter',
+    'filter panel',
+    'problem panel',
+    'details',
+  ] as const) {
+    const card = await enter(page, name);
+    await page.evaluate(() => {
+      document.body.style.fontFamily = 'monospace';
+    });
+    const other = await card.evaluate((host) =>
+      [...(host.shadowRoot as ShadowRoot).querySelectorAll('*:not(style)')]
+        .filter((element) => getComputedStyle(element).fontFamily !== 'monospace')
+        .map(({ localName, className }) => `${localName}.${className}`),
+    );
+    expect(other, name).toEqual([]);
   }
 });
 
@@ -197,6 +299,11 @@ test('A11Y-21: forced colours keep bars, states and edges', async ({ page }) => 
   for (const selector of ['dialog.filters', '.filters .show']) {
     expect.soft(await edges(selector), selector).toBe(true);
   }
+  // Forced colours replace colours but no images, so the layers of the theme have to go.
+  const image = await card
+    .locator('dialog.filters')
+    .evaluate((element) => getComputedStyle(element).backgroundImage);
+  expect.soft(image, 'background of a panel').toBe('none');
   await page.keyboard.press('Escape');
   // The lines of the tree are borders, the focus is an outline. Both survive.
   const line = await card
