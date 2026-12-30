@@ -15,7 +15,15 @@ export interface Localizer {
   locale: string;
   t(key: Key, params?: Params): string;
   plural(
-    key: `problem_${ProblemKind}` | `filter_${Filter}` | 'partial' | 'cause_behind' | 'cause_maybe',
+    key:
+      | `problem_${ProblemKind}`
+      | `filter_${Filter}`
+      | 'partial'
+      | 'cause_behind'
+      | 'cause_maybe'
+      | 'active'
+      | 'found'
+      | 'show_devices',
     count: number,
     params?: Params,
   ): string;

@@ -18,8 +18,8 @@ Your Zigbee mesh on a Home Assistant dashboard, as a compact list for the phone.
 - Link quality as a number and as bars.
 - When each device was last seen, and the battery level of battery devices.
 - A warning for devices that are unavailable or not seen for a long time.
-- A summary of problems at the top, such as unavailable devices, poor links and low batteries. Tap an entry to see the devices, with the likely cause and a next step. The tree then shows only these devices.
-- Search by name, area or model, and filters for routers, end devices, weak links, most hops, area and kind of device.
+- A panel with the problems, such as unavailable devices, poor links and low batteries. Tap an entry to see the devices, with the likely cause and a next step. The tree then shows only these devices.
+- A panel with search by name, area or model, and filters for routers, end devices, weak links, most hops, area and kind of device.
 - Routers that did not answer the scan, or only in part.
 - Devices without a usable link, under **No route reported**.
 
@@ -60,7 +60,7 @@ Edit a dashboard, choose **Add card** and pick **Zigbee Tree Card**. Or add it a
 type: custom:zigbee-tree-card
 ```
 
-As an administrator you need nothing else. Press **Scan** to create the first map. The map is kept in this browser only.
+As an administrator you need nothing else. Press the **Scan** button (the circular arrow) to create the first map. The map is kept in this browser only.
 
 ## Map package for other users
 

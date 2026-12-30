@@ -2,6 +2,7 @@ import { css, html, LitElement, nothing, type PropertyValues } from 'lit';
 import { type CardConfig, DEFAULT_SCAN_BUTTON, DEFAULT_SENSOR, parseConfig } from './config';
 import { detailsStyles, renderDetails } from './details';
 import { configForm } from './editor';
+import { filterStyles, renderFilters } from './filter-panel';
 import { type LastBattery, loadLastBattery } from './ha/battery-history';
 import {
   type DeviceData,
@@ -35,11 +36,11 @@ import {
   withPaths,
 } from './model/search';
 import type { MeshTree, NetworkMap } from './model/types';
+import { type PanelContext, type PanelName, panelStyles } from './panel';
+import { explain, problemStyles, renderProblems } from './problem-panel';
 import { Scan } from './scan';
-import { renderSearch, searchStyles } from './search-bar';
 import { LiveSource, loadCachedMap, requestScan } from './sources/z2m-live';
 import { parseMapSensor } from './sources/zigbee2mqtt';
-import { explain, renderSummary, summaryStyles } from './summary';
 
 type Mode = 'sensor' | 'live' | 'none';
 
@@ -60,7 +61,6 @@ export class ZigbeeTreeCard extends LitElement {
   private readonly collapsed = new Set<string>();
   private openProblem: ProblemKind | null = null;
   private selected: string | null = null;
-  private searchOpen = false;
   private query = '';
   private filters = new Set<Filter>();
   /** Chosen area and kind of device. Null: all, empty: devices without one. */
@@ -96,6 +96,8 @@ export class ZigbeeTreeCard extends LitElement {
 
   private clock: ReturnType<typeof setInterval> | undefined;
   private focused: string | null = null;
+  /** A click only counts as next to the panel if it also began there. */
+  private pressedBeside = false;
 
   constructor() {
     super();
@@ -137,7 +139,8 @@ export class ZigbeeTreeCard extends LitElement {
     clearInterval(this.clock);
     // A dialog that leaves the page open comes back without its backdrop, in the middle of the card.
     this.detailsOpen = false;
-    this.shadowRoot?.querySelector('dialog')?.close();
+    this.detailsDialog?.close();
+    this.openedPanel?.close();
     clearTimeout(this.reload);
     clearTimeout(this.jump);
     this.stopLive();
@@ -145,6 +148,18 @@ export class ZigbeeTreeCard extends LitElement {
     void this.registryEvents?.then((unsubscribe) => unsubscribe?.());
     this.registryEvents = undefined;
     this.registryRequested = false;
+  }
+
+  private get detailsDialog(): HTMLDialogElement | null | undefined {
+    return this.shadowRoot?.querySelector<HTMLDialogElement>('dialog.details');
+  }
+
+  /**
+   * The panel on the screen. Which one is open is only known to the dialogs themselves, so no
+   * update can open one again.
+   */
+  private get openedPanel(): HTMLDialogElement | null | undefined {
+    return this.shadowRoot?.querySelector<HTMLDialogElement>('dialog.panel[open]');
   }
 
   private changed(): void {
@@ -288,7 +303,7 @@ export class ZigbeeTreeCard extends LitElement {
   }
 
   protected override updated(): void {
-    const dialog = this.shadowRoot?.querySelector('dialog');
+    const dialog = this.detailsDialog;
     if (dialog && dialog.open !== this.detailsOpen) {
       if (this.detailsOpen) dialog.showModal();
       else dialog.close();
@@ -311,7 +326,8 @@ export class ZigbeeTreeCard extends LitElement {
 
   private startScan(): void {
     const hass = this.hass;
-    if (!hass) return;
+    if (!hass || this.scan.status === 'scanning') return;
+    this.clear();
     const call = hass.callService.bind(hass);
     void this.scan.start(this.map?.scannedAt ?? null, async () => {
       if (this.mode === 'sensor' && this.provides(this.buttonId)) {
@@ -359,13 +375,11 @@ export class ZigbeeTreeCard extends LitElement {
     const affected =
       problem &&
       new Set(problem.findings.concat(problem.covered).map(({ device }) => device.node.id));
-    const inProblem = ({ node }: Device): boolean => affected?.has(node.id) ?? true;
     const inArea = ({ node }: Device): boolean =>
       this.area === null || areaOf(node.id) === this.area;
     const ofKind = ({ node }: Device): boolean =>
       this.kind === null || kindOf(node.id) === this.kind;
-    const pass = (devices: Device[]): Device[] =>
-      applyFilters(devices.filter(inProblem), this.filters, thresholds);
+    const pass = (devices: Device[]): Device[] => applyFilters(devices, this.filters, thresholds);
 
     // Each number says what is left after a tap, so it counts with all the other filters.
     this.areas = choices(
@@ -383,12 +397,16 @@ export class ZigbeeTreeCard extends LitElement {
       locale,
     );
     const chosen = this.devices.filter((device) => inArea(device) && ofKind(device));
-    this.counts = countFilters(chosen.filter(inProblem), this.filters, thresholds);
+    this.counts = countFilters(chosen, this.filters, thresholds);
 
     if (!problem && this.area === null && this.kind === null && this.filters.size === 0)
       this.filtered = this.visible = null;
     else {
-      this.filtered = pass(chosen).map(({ node }) => node.id);
+      // An open problem and the filters replace each other.
+      const rest = affected
+        ? this.devices.filter(({ node }) => affected.has(node.id))
+        : pass(chosen);
+      this.filtered = rest.map(({ node }) => node.id);
       this.visible = withPaths(tree, this.filtered);
       if (this.reveal) for (const id of this.visible) this.collapsed.delete(id);
     }
@@ -422,7 +440,9 @@ export class ZigbeeTreeCard extends LitElement {
   }
 
   private toggleProblem(kind: ProblemKind): void {
-    this.openProblem = this.openProblem === kind ? null : kind;
+    const open = this.openProblem === kind;
+    this.clear();
+    if (!open) this.openProblem = kind;
     this.filterChanged();
   }
 
@@ -434,6 +454,7 @@ export class ZigbeeTreeCard extends LitElement {
 
   private toggleFilter(filter: Filter): void {
     if (!this.filters.delete(filter)) this.filters = withFilter(this.filters, filter);
+    this.openProblem = null;
     this.filterChanged();
   }
 
@@ -450,13 +471,17 @@ export class ZigbeeTreeCard extends LitElement {
   private async showDevice(id: string): Promise<void> {
     if (this.visible && !this.visible.has(id)) this.resetFilters();
     this.select(id);
+    await this.focusRow(id);
+  }
+
+  private async focusRow(id: string): Promise<void> {
     await this.updateComplete;
     const row = this.rowOf(id);
     row?.focus({ preventScroll: true });
     row?.scrollIntoView({ block: 'center' });
   }
 
-  /** Selects a match. The focus stays in the search field. */
+  /** Selects a match. The focus stays where it is. */
   private showMatch(id: string | undefined, delay: number): void {
     clearTimeout(this.jump);
     if (id === undefined) {
@@ -470,8 +495,10 @@ export class ZigbeeTreeCard extends LitElement {
 
   private setQuery(query: string): void {
     this.query = query;
+    if (query.trim()) this.openProblem = null;
+    this.derive();
     // The page must not jump with every letter.
-    this.showMatch(this.find()[0], 400);
+    this.showMatch(this.found[0], 400);
   }
 
   private nextMatch(): void {
@@ -481,14 +508,57 @@ export class ZigbeeTreeCard extends LitElement {
     this.showMatch(matches[(current + 1) % matches.length], 0);
   }
 
-  private toggleSearch(): void {
-    this.searchOpen = !this.searchOpen;
-    if (!this.searchOpen) {
-      this.clear();
-      return;
+  private openPanel(name: PanelName): void {
+    const panel = this.shadowRoot?.querySelector<HTMLDialogElement>(`dialog.${name}`);
+    if (!panel || panel.open) return;
+    panel.showModal();
+    // On a touch screen, the keyboard would cover the filters.
+    const field = matchMedia('(pointer: coarse)').matches ? null : panel.querySelector('input');
+    (field ?? panel.querySelector('h2'))?.focus();
+  }
+
+  private closePanel(): void {
+    const name = this.openedPanel?.dataset.name;
+    this.openedPanel?.close();
+    // Not every browser focuses a button on click, so the dialog cannot always restore it. The
+    // button for problems is gone once the last one is solved.
+    const button = (kind?: string) =>
+      this.shadowRoot?.querySelector<HTMLElement>(`[data-focus="open-${kind}"]`);
+    (button(name) ?? button('filters'))?.focus({ preventScroll: true });
+  }
+
+  /** Leads from the panel to the current match, or to the first device the filters leave. */
+  private async showResult(): Promise<void> {
+    const { found, selected } = this;
+    const searching = this.query.trim() !== '';
+    const id = searching
+      ? (found.find((match) => match === selected) ?? found[0])
+      : this.filtered?.[0];
+    if (id === undefined && (searching || this.filtered)) return;
+    clearTimeout(this.jump);
+    this.closePanel();
+    if (id === undefined) return;
+    if (searching) this.select(id);
+    else {
+      this.reveal = true;
+      this.changed();
     }
-    this.changed();
-    void this.updateComplete.then(() => this.shadowRoot?.querySelector('input')?.focus());
+    await this.focusRow(id);
+  }
+
+  private onPanelKey(event: KeyboardEvent): void {
+    if (event.key !== 'Escape' || event.isComposing) return;
+    // Otherwise the search field would lose its text, or the card would reset everything.
+    event.preventDefault();
+    event.stopPropagation();
+    this.closePanel();
+  }
+
+  private get filterCount(): number {
+    return (
+      this.filters.size +
+      [this.area !== null, this.kind !== null, this.query.trim() !== ''].filter(Boolean).length
+    );
   }
 
   private get active(): boolean {
@@ -523,7 +593,7 @@ export class ZigbeeTreeCard extends LitElement {
   private leaveDetails(next: () => void): void {
     // The close event comes later. An update before it must not open the dialog again.
     this.detailsOpen = false;
-    this.shadowRoot?.querySelector('dialog')?.close();
+    this.detailsDialog?.close();
     next();
   }
 
@@ -617,14 +687,191 @@ export class ZigbeeTreeCard extends LitElement {
     });
   }
 
+  /** How many devices the search and the filters leave. */
+  private get left(): number {
+    if (this.query.trim()) return this.found.length;
+    return (this.filtered ?? this.devices).length;
+  }
+
   private activeText(selected: string | undefined): string {
     const { t, number } = this.i18n;
     if (selected !== undefined) return t('path_of', { name: selected });
-    if (!this.filtered) return t('no_match');
+    if (this.left === 0 && this.query.trim()) return t('no_match');
     return t('filtered', {
-      count: number(this.filtered.length),
+      count: number(this.left),
       total: number(this.devices.length),
     });
+  }
+
+  private tool(
+    name: 'scan' | PanelName,
+    options: {
+      icon: string;
+      label: string;
+      run: () => void;
+      count?: number;
+      description?: string;
+      on?: boolean;
+      busy?: boolean;
+    },
+  ) {
+    const { count = 0, description, busy } = options;
+    const panel = name !== 'scan';
+    // The number is outside the button, because it is a description and not part of the name.
+    return html`<div class="tool">
+      <button
+        type="button"
+        class="${panel ? `open-${name}` : name} ${options.on ? 'on' : ''}"
+        data-focus=${panel ? `open-${name}` : name}
+        aria-label=${options.label}
+        title=${options.label}
+        aria-haspopup=${panel ? 'dialog' : nothing}
+        aria-describedby=${description ? `${name}-count` : nothing}
+        aria-disabled=${busy === undefined ? nothing : String(busy)}
+        @click=${options.run}
+      >
+        <ha-icon class=${busy ? 'spin' : ''} .icon=${options.icon} aria-hidden="true"></ha-icon>
+      </button>
+      ${
+        count > 0
+          ? html`<span class="badge" aria-hidden="true">${this.i18n.number(count)}</span>`
+          : nothing
+      }
+      ${description ? html`<span id="${name}-count" hidden>${description}</span>` : nothing}
+    </div>`;
+  }
+
+  /** Problems come first, because the button only exists if there are any. */
+  private tools(empty: boolean) {
+    const { t, plural, list } = this.i18n;
+    const scanning = this.scan.status === 'scanning';
+    const problems = this.problems.reduce((sum, { findings }) => sum + findings.length, 0);
+    const chosen = this.openProblem !== null;
+    const filters = this.filterCount;
+    return html`<div class="tools">
+      ${
+        empty || problems === 0
+          ? nothing
+          : this.tool('problems', {
+              icon: chosen ? 'mdi:alert' : 'mdi:alert-outline',
+              label: t('problems'),
+              run: () => this.openPanel('problems'),
+              count: problems,
+              description: list([
+                plural('found', problems),
+                ...(chosen ? [plural('active', 1)] : []),
+              ]),
+              on: chosen,
+            })
+      }
+      ${
+        this.canScan()
+          ? this.tool('scan', {
+              icon: 'mdi:refresh',
+              label: t(scanning ? 'scanning' : 'scan'),
+              run: () => this.startScan(),
+              busy: scanning,
+            })
+          : nothing
+      }
+      ${
+        empty
+          ? nothing
+          : this.tool('filters', {
+              icon: 'mdi:filter-variant',
+              label: t('search_filter'),
+              run: () => this.openPanel('filters'),
+              count: filters,
+              ...(filters > 0 ? { description: plural('active', filters) } : {}),
+              on: filters > 0,
+            })
+      }
+    </div>`;
+  }
+
+  /** The position among the matches of the search, and the way to the next one. */
+  private nextButton() {
+    const { t, number } = this.i18n;
+    const current = this.selected === null ? 0 : this.found.indexOf(this.selected) + 1;
+    return html`${
+      current > 0
+        ? html`<b class="count">${number(current)} / ${number(this.found.length)}</b>`
+        : nothing
+    }
+      <button
+        type="button"
+        data-focus="next"
+        aria-label=${t('next_match')}
+        @click=${() => this.nextMatch()}
+      >
+        <ha-icon icon="mdi:chevron-down" aria-hidden="true"></ha-icon>
+      </button>`;
+  }
+
+  private panel(name: PanelName, content: unknown) {
+    return html`<dialog
+      class="panel ${name}"
+      data-name=${name}
+      aria-labelledby="${name}-title"
+      @keydown=${(event: KeyboardEvent) => this.onPanelKey(event)}
+      @pointerdown=${(event: Event) => {
+        this.pressedBeside = event.target === event.currentTarget;
+      }}
+      @click=${(event: Event) => {
+        // A click on the backdrop hits the dialog itself.
+        if (this.pressedBeside && event.target === event.currentTarget) this.closePanel();
+      }}
+    >
+      ${content}
+    </dialog>`;
+  }
+
+  private panels() {
+    const shared: PanelContext = {
+      i18n: this.i18n,
+      left: this.left,
+      total: this.devices.length,
+      clear: () => this.clear(),
+      close: () => this.closePanel(),
+      show: () => void this.showResult(),
+    };
+    const choose = (name: 'area' | 'kind') => (value: string | null) => {
+      this[name] = value;
+      this.openProblem = null;
+      this.filterChanged();
+    };
+    return html`${this.panel(
+      'problems',
+      renderProblems({
+        ...shared,
+        problems: this.problems,
+        open: this.openProblem,
+        filtersOn: this.filterCount > 0,
+        toggle: (kind) => this.toggleProblem(kind),
+        showDevice: (id) => {
+          this.closePanel();
+          void this.showDevice(id);
+        },
+      }),
+    )}
+    ${this.panel(
+      'filters',
+      renderFilters({
+        ...shared,
+        query: this.query,
+        filters: this.filters,
+        counts: this.counts,
+        areas: this.areas,
+        kinds: this.kinds,
+        area: this.area,
+        kind: this.kind,
+        problemOpen: this.openProblem !== null,
+        chooseArea: choose('area'),
+        chooseKind: choose('kind'),
+        search: (query) => this.setQuery(query),
+        toggle: (filter) => this.toggleFilter(filter),
+      }),
+    )}`;
   }
 
   protected override render() {
@@ -643,43 +890,14 @@ export class ZigbeeTreeCard extends LitElement {
         <div class="heading">
           <h2>${this.config.title ?? t('title')}</h2>
           ${
-            scannedAt === null
-              ? nothing
-              : html`<div class="time">${t('scanned', { time: i18n.dateTime(scannedAt) })}</div>`
+            scanning || scannedAt !== null
+              ? html`<div class="time">${
+                  scanning ? t('scanning') : t('scanned', { time: i18n.dateTime(scannedAt ?? 0) })
+                }</div>`
+              : nothing
           }
         </div>
-        ${
-          empty
-            ? nothing
-            : html`<button
-                type="button"
-                class="search-toggle"
-                data-focus="search-toggle"
-                aria-label=${t('search_filter')}
-                aria-expanded=${this.searchOpen ? 'true' : 'false'}
-                @click=${() => this.toggleSearch()}
-              >
-                <ha-icon icon="mdi:magnify" aria-hidden="true"></ha-icon>
-              </button>`
-        }
-        ${
-          this.canScan()
-            ? html`<button
-                type="button"
-                class="scan"
-                data-focus="scan"
-                aria-disabled=${scanning ? 'true' : 'false'}
-                @click=${() => this.startScan()}
-              >
-                <ha-icon
-                  class=${scanning ? 'spin' : ''}
-                  icon="mdi:refresh"
-                  aria-hidden="true"
-                ></ha-icon>
-                ${t(scanning ? 'scanning' : 'scan')}
-              </button>`
-            : nothing
-        }
+        ${this.tools(empty)}
       </header>
       <div role="status">
         ${
@@ -697,43 +915,7 @@ export class ZigbeeTreeCard extends LitElement {
       ${
         empty || !tree
           ? this.empty()
-          : html`${renderSummary(
-              {
-                i18n,
-                open: this.openProblem,
-                toggle: (kind) => this.toggleProblem(kind),
-                show: (id) => void this.showDevice(id),
-              },
-              this.problems,
-            )}
-            ${
-              this.searchOpen
-                ? renderSearch({
-                    i18n,
-                    query: this.query,
-                    matches: this.found.length,
-                    current: selected ? this.found.indexOf(selected.id) + 1 : 0,
-                    filters: this.filters,
-                    counts: this.counts,
-                    areas: this.areas,
-                    kinds: this.kinds,
-                    area: this.area,
-                    kind: this.kind,
-                    chooseArea: (area) => {
-                      this.area = area;
-                      this.filterChanged();
-                    },
-                    chooseKind: (kind) => {
-                      this.kind = kind;
-                      this.filterChanged();
-                    },
-                    search: (query) => this.setQuery(query),
-                    next: () => this.nextMatch(),
-                    toggle: (filter) => this.toggleFilter(filter),
-                  })
-                : nothing
-            }
-            ${this.filtered?.length === 0 ? this.message('info', t('no_filter_match')) : nothing}
+          : html`${this.filtered?.length === 0 ? this.message('info', t('no_filter_match')) : nothing}
             ${renderList(
               {
                 i18n,
@@ -761,13 +943,16 @@ export class ZigbeeTreeCard extends LitElement {
               this.active
                 ? html`<div class="selection">
                     <span>${this.activeText(selected?.name)}</span>
+                    ${this.found.length > 1 ? this.nextButton() : nothing}
                     <button type="button" data-focus="clear" @click=${() => this.clear()}>
                       ${t('clear')}
                     </button>
                   </div>`
                 : nothing
             }
+            ${this.panels()}
             <dialog
+              class="details"
               aria-labelledby="details-title"
               @close=${() => this.closeDetails()}
               @click=${(event: MouseEvent) => {
@@ -781,9 +966,10 @@ export class ZigbeeTreeCard extends LitElement {
 
   static override styles = [
     listStyles,
-    summaryStyles,
     detailsStyles,
-    searchStyles,
+    panelStyles,
+    filterStyles,
+    problemStyles,
     css`
       :host {
         display: block;
@@ -815,19 +1001,43 @@ export class ZigbeeTreeCard extends LitElement {
         font-size: 12px;
         color: var(--secondary-text-color, #5f6368);
       }
-      .search-toggle {
-        flex: 0 0 44px;
-        height: 44px;
+      .tools {
+        display: flex;
+        gap: 8px;
       }
-      .scan {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        min-height: 44px;
-        padding: 0 16px;
-        border-radius: 22px;
+      .tool {
+        position: relative;
+      }
+      .tool button {
+        display: block;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
         background: color-mix(in srgb, var(--primary-color, #03a9f4) 16%, transparent);
-        --mdc-icon-size: 18px;
+      }
+      .tool .open-problems {
+        background: color-mix(in srgb, var(--warning-color, #ffa600) 24%, transparent);
+      }
+      .tool .on {
+        box-shadow: inset 0 0 0 2px var(--primary-color, #03a9f4);
+      }
+      .tool .open-problems.on {
+        box-shadow: inset 0 0 0 2px var(--warning-color, #ffa600);
+      }
+      .badge {
+        position: absolute;
+        pointer-events: none;
+        top: -4px;
+        right: -4px;
+        box-sizing: border-box;
+        min-width: 18px;
+        padding: 0 4px;
+        border-radius: 9px;
+        font-size: 12px;
+        font-weight: 500;
+        line-height: 18px;
+        color: var(--card-background-color, #fff);
+        background: var(--primary-text-color, #212121);
       }
       .scan[aria-disabled='true'] {
         cursor: default;
