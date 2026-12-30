@@ -221,6 +221,13 @@ test('USE-5: messages say what to do next', async ({ page }) => {
   await expect.soft(card).not.toContainText('No map yet');
 });
 
+test('USE-4: works without any option', async ({ page }) => {
+  const card = await enter(page, 'list');
+  await change(card, (element) => element.setConfig({}));
+  await expect(card.locator('li')).toHaveCount(19);
+  await expect(card.locator('.message, .empty')).toHaveCount(0);
+});
+
 test('USE-3: what a tooltip says is also available without a mouse', async ({ page }) => {
   const card = await enter(page, 'list');
   const titles = await card.evaluate((host) =>

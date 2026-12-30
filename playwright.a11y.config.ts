@@ -7,7 +7,7 @@ const url = 'http://127.0.0.1:4181';
 /** Accessibility checks on the demo page. No Home Assistant needed: run `npm run build:demo` first. */
 export default defineConfig({
   testDir: 'a11y',
-  workers: 2,
+  workers: env.CI ? 4 : 2,
   fullyParallel: true,
   forbidOnly: Boolean(env.CI),
   timeout: 30_000,
