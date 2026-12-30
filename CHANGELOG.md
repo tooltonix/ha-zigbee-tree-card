@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.5.4](https://github.com/tooltonix/ha-zigbee-tree-card/compare/v0.5.3...v0.5.4) (2026-12-30)
+
+The page behind an open dialog no longer scrolls.
+
+
+### Bug Fixes
+
+* keep the page behind a dialog from scrolling ([#41](https://github.com/tooltonix/ha-zigbee-tree-card/issues/41)) ([ab782e8](https://github.com/tooltonix/ha-zigbee-tree-card/commit/ab782e804e414a012540657f2a76ef869e3714c9))
+
 ## [0.5.3](https://github.com/tooltonix/ha-zigbee-tree-card/compare/v0.5.2...v0.5.3) (2026-12-30)
 
 Two small fixes: unavailable filters show clearly that they have the focus, and details that are reopened right after closing stay open.
