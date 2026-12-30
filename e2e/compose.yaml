@@ -7,7 +7,8 @@ services:
     volumes:
       - data:/config
       - ./config/configuration.yaml:/config/configuration.yaml:ro
-      - ../examples/network-map.yaml:/config/packages/zigbee_tree_card.yaml:ro
+      # The folder, not the file: Home Assistant takes the file name as the name of the package.
+      - ../examples:/config/packages:ro
       - ../dist:/config/www/card:ro
     depends_on: [mosquitto]
   mosquitto:

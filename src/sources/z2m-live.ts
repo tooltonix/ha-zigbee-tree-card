@@ -1,4 +1,5 @@
 import type { HassConnection, HomeAssistant, Unsubscribe } from '../ha/types';
+import { instant } from '../model/time';
 import type { NetworkMap } from '../model/types';
 import { parseNetworkMapResponse } from './zigbee2mqtt';
 
@@ -17,12 +18,23 @@ export function requestScan(
 
 const cacheKey = (baseTopic: string): string => `zigbee-tree-card:map:${baseTopic}`;
 
+/** Without this check, a damaged entry would break the card on every visit. */
+const isMap = ({ scannedAt, nodes, links }: NetworkMap): boolean =>
+  (scannedAt === null || instant(scannedAt) !== null) &&
+  nodes.every(
+    ({ id, name, type, lastSeen }) =>
+      typeof id === 'string' &&
+      typeof name === 'string' &&
+      ['coordinator', 'router', 'end_device'].includes(type) &&
+      (lastSeen === null || instant(lastSeen) !== null),
+  ) &&
+  links.every(({ source, target }) => typeof source === 'string' && typeof target === 'string');
+
 export function loadCachedMap(baseTopic: string): NetworkMap | null {
   try {
-    const map = JSON.parse(
-      localStorage.getItem(cacheKey(baseTopic)) ?? 'null',
-    ) as NetworkMap | null;
-    return map && Array.isArray(map.nodes) && Array.isArray(map.links) ? map : null;
+    // Anything of another shape throws here or in the check.
+    const map = JSON.parse(localStorage.getItem(cacheKey(baseTopic)) ?? '') as NetworkMap;
+    return isMap(map) ? map : null;
   } catch {
     return null;
   }

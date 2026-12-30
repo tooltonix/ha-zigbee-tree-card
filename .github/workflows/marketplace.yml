@@ -1,8 +1,9 @@
 name: Marketplace
 
-# Not on pull requests yet: the check looks for the card in a release, so it can only pass
-# once version 0.1.0 is out.
+# The check looks for the card in the latest release. The release workflow therefore calls it after
+# the file is attached. A push to main would run it too early.
 on:
+  pull_request:
   workflow_call:
   schedule:
     - cron: "0 5 * * 1"
@@ -12,6 +13,8 @@ permissions: {}
 
 jobs:
   validate:
+    # On a pull request, the check looks at the repository of the branch. A fork has no releases.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - uses: hacs/action@d556e736723344f83838d08488c983a15381059a # 22.5.0

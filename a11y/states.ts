@@ -7,13 +7,13 @@ export const TEXT = {
     filter: /^Search and filter/,
     problems: /^Problems/,
     scan: /^Scan/,
-    collapse: 'Collapse Kitchen cabinet plug',
+    collapse: 'Collapse Laundry plug',
   },
   de: {
     filter: /^Suchen und filtern/,
     problems: /^Probleme/,
     scan: /^Scan/,
-    collapse: 'Kitchen cabinet plug zuklappen',
+    collapse: 'Laundry plug zuklappen',
   },
 } satisfies Record<Language, Record<string, RegExp | string>>;
 

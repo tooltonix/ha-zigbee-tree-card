@@ -7,24 +7,27 @@ flowchart LR
   Z2M[Zigbee2MQTT] -- "networkmap response" --> Sensor[Map sensor, optional]
   Sensor -- "all users" --> Source
   Z2M -- "MQTT subscription, administrators" --> Source
-  ZHA -- "zha/devices, administrators" --> Source
+  ZHA -. "planned: zha/devices, administrators" .-> Source
   Source[Source adapter] -- NetworkMap --> Model[Tree and insights]
   Registry[Registries, states, history] --> Model
-  Model --> Layouts[List, Tree, Radial]
+  Model --> List
+  Model -. planned .-> Layouts[Tree, Radial]
 ```
 
-The card has no backend. For Zigbee2MQTT it prefers the map sensor and otherwise subscribes to MQTT directly ([ADR 2](adr/0002-template-sensor-as-data-source.md)). All sources produce the same `NetworkMap`, and all layouts draw the same tree.
+Dashed parts are planned and do not exist yet, see the [roadmap](roadmap.md).
+
+The card has no backend. For Zigbee2MQTT it prefers the map sensor and otherwise subscribes to MQTT directly ([ADR 2](adr/0002-template-sensor-as-data-source.md)). Both ways produce the same `NetworkMap`. ZHA will do so too, and all layouts will draw the same tree.
 
 ## Network map package
 
-Optional. [`examples/network-map.yaml`](../examples/network-map.yaml) contains a sensor that stores the map, a button and an automation that requests a scan.
+Optional. [`examples/network_map.yaml`](../examples/network_map.yaml) contains a sensor that stores the map, a button and an automation that requests a scan.
 
+The end-to-end tests use this file unchanged and under its own name. Notes:
 
-The end-to-end tests use this file unchanged. Notes:
-
+- Home Assistant takes the file name as the name of the package, so it may contain only lower-case letters, digits and underscores.
 - Trigger-based template sensors are restored with their attributes after a restart (MAP-7).
 - Large maps exceed the recorder's attribute limit. The README tells users to exclude this sensor from the recorder.
-- `schema` lets the card detect an outdated sensor definition and say so.
+- `schema` is the version of the sensor definition. The card does not read it yet, because there is only one version.
 - The map contains device addresses and names. The README warns before users post it publicly.
 
 ## Scan request
@@ -46,7 +49,7 @@ Who may do what (tested with Home Assistant 2026.12.4):
 ```text
 src/
   zigbee-tree-card.ts   Lit element: header, state, events
-  layouts/              list.ts, tree.ts, radial.ts, pan-zoom.ts
+  layouts/list.ts       Indented list
   details.ts            Device details
   panel.ts              Frame of the panels: title, result, buttons
   filter-panel.ts       Panel with search and filters
@@ -58,32 +61,41 @@ src/
     types.ts            NetworkMap, MeshNode, MeshLink, TreeNode
     build-tree.ts       Links → tree (pure)
     link-quality.ts     Levels and bars (pure)
-    layout.ts           Node positions for Tree and Radial (pure)
+    battery.ts          Level of a battery (pure)
+    time.ts             Points in time from untrusted data (pure)
     search.ts           Search, filters, paths (pure)
-    insights.ts         Problems, changes, router impact, areas (pure)
+    insights.ts         Problems (pure)
     diagnosis.ts        Likely causes, INS-5 and INS-6 (pure)
-    anonymise.ts        Export for bug reports (pure)
   sources/
-    source.ts           Interface: attributes → NetworkMap
-    z2m-sensor.ts       Map sensor
+    zigbee2mqtt.ts      Map sensor or MQTT response → NetworkMap
     z2m-live.ts         MQTT subscription with browser cache
-    zha.ts              zha/devices
   ha/
     device-data.ts      Registry and states → battery, last seen, LQI
+    battery-history.ts  Last known battery level of unavailable devices
     types.ts            The few Home Assistant types we need
   i18n/                 en.json, de.json, lookup
-examples/network-map.yaml
+examples/network_map.yaml
 demo/                   Static demo with fake data
 a11y/                   Accessibility checks on the demo, see testing.md
 test/                   See testing.md
 ```
 
+**Planned files, not there yet:**
+
+| File | Purpose | Milestone |
+|---|---|---|
+| `layouts/tree.ts`, `radial.ts`, `pan-zoom.ts` | Drawn layouts | Big screen |
+| `model/layout.ts` | Node positions for Tree and Radial | Big screen |
+| `sources/source.ts` | Common interface of the sources | ZHA and batteries |
+| `sources/zha.ts` | `zha/devices` → `NetworkMap` | ZHA and batteries |
+| `model/anonymise.ts` | Export for bug reports | Insights |
+
 Rules:
 
 - `model/` imports neither Lit nor Home Assistant code. It receives the current time as an argument.
-- Only `sources/` knows the field names of Zigbee2MQTT and ZHA.
+- Only `sources/` knows the field names of Zigbee2MQTT, and later of ZHA.
 - Layouts receive finished positions and paths. They contain no mesh logic.
-- Lit is the only runtime dependency. Tree and Radial are drawn as SVG without a graph library.
+- Lit is the only runtime dependency. Tree and Radial will be drawn as SVG without a graph library.
 
 ## Tree algorithm
 
@@ -98,7 +110,7 @@ A link means: `target` (whose table was read) lists `source` as a neighbour. `re
    | Cost | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
 
    A parent that a router reports is ignored. It names the device the router once joined through, not the one it uses today.
-4. If the source reports a real route from a router to the coordinator (ZHA routing tables), use it instead, unless it would create a cycle.
+4. *Planned with ZHA:* if the source reports a real route from a router to the coordinator (ZHA routing tables), use it instead, unless it would create a cycle.
 5. Attach each end device to its explicit parent. Without one, use the router with the best link and mark it as estimated.
 6. Everything else goes under **No route reported**.
 
@@ -121,13 +133,13 @@ Names and entity IDs are translated and editable, so they are not used for match
 | Link quality | Entity registry `unique_id` is `<ieee address>_linkquality_<base topic>`; fallback: LQI from the map |
 | Last seen | Entity registry `unique_id` is `<ieee address>_last_seen_<base topic>`; fallback: `last_seen` from the map |
 | Area, model | Device registry |
-| Battery type | Battery Notes entity on the same device; optional library |
+| Battery type | *Planned:* Battery Notes entity on the same device; optional library |
 | Kind of device | Domain and device class of its entities, first match: climate, lock, cover, fan, light, smoke, moisture, motion, window, door, switch or power, temperature or humidity. Diagnostic and configuration entities are skipped. |
 | Main entity | First match by domain: climate, light, cover, lock, fan, switch, binary_sensor, sensor. Diagnostic and configuration entities are skipped. Within a domain, the device class decides, for example temperature before humidity before anything else. |
 
 Zigbee2MQTT creates the link quality and last seen entities **disabled by default**. The card must be useful without them. The README explains how to enable them for live values.
 
-For ZHA, devices are matched by the registry identifier `["zha", "<ieee address>"]`.
+*Planned:* for ZHA, devices are matched by the registry identifier `["zha", "<ieee address>"]`.
 
 All users, including read-only ones, can read the device and entity registries.
 

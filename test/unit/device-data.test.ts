@@ -106,6 +106,13 @@ describe('device data', () => {
     expect(data).toMatchObject({ battery: null, lqi: null, lastSeen: null });
   });
 
+  it('ROW-3 TREE-5 ignores a last seen that no calendar has', () => {
+    const data = read([entry('sensor.s', { unique_id: 'x_last_seen_zigbee2mqtt' })], {
+      'sensor.s': state('1e20'),
+    });
+    expect(data?.lastSeen).toBeNull();
+  });
+
   it('ROW-3 accepts last seen as epoch milliseconds', () => {
     const data = read([entry('sensor.s', { unique_id: 'x_last_seen_zigbee2mqtt' })], {
       'sensor.s': state('1000'),
