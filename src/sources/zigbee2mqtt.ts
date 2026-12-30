@@ -67,7 +67,7 @@ function toMap(scannedAt: number | null, nodes: MeshNode[], links: MeshLink[]): 
   };
 }
 
-/** Reads the attributes of the map sensor from `examples/network-map.yaml`. */
+/** Reads the attributes of the map sensor from `examples/network_map.yaml`. */
 export function parseMapSensor(state: string, attributes: Fields): NetworkMap | null {
   if (!Array.isArray(attributes.nodes) || !Array.isArray(attributes.links)) return null;
   const scannedAt = Date.parse(state);
