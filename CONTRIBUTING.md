@@ -27,6 +27,21 @@ GitHub does not start CI for pull requests that a workflow opened. Push a commit
 - User-visible text lives in `src/i18n/`, never in components.
 - New runtime dependencies need a good reason and an ADR.
 
+## User interface
+
+These rules are binding for every change to the interface. The requirements are in [docs/spec.md](docs/spec.md) (A11Y-*, USE-*), the checks in [docs/testing.md](docs/testing.md#accessibility-and-usability).
+
+- Use native elements: `button`, `input`, `select`, `dialog`, `ul`, headings. Add ARIA only for what HTML cannot say.
+- Every control has a name in both languages, is at least 44 × 44 px and works by keyboard. An input field has a visible label.
+- Everything that can be seen can also be read: a state, a warning or a match needs text or an ARIA state, not only a colour, an icon or a tooltip.
+- Take colours from theme variables. Check the contrast in light and dark: 4.5:1 for text, 3:1 for icons, bars, borders and the focus.
+- Use relative line heights and `min-height`, never a fixed height for something that contains text.
+- A new panel or dialog uses the existing pattern in `src/panel.ts`: native `showModal()`, a heading as its name, a close button, Esc, a tap next to it, focus back to its button. Closing keeps what the user entered.
+- If an action removes the focused control, say where the focus goes.
+- Results of an action are announced once. Live values are never announced.
+- New states of the card join the automatic accessibility checks in the same pull request.
+- Update [docs/accessibility.md](docs/accessibility.md) if the result for a criterion changes. Never write that something works for assistive technology if nobody tested it.
+
 ## Privacy
 
 Never include real network maps, device addresses or screenshots with personal device names in issues, fixtures or documentation.

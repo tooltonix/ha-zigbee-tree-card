@@ -21,7 +21,35 @@ Strict test-first applies to logic and behaviour. Pure styling is covered by a f
 | End-to-end | Playwright | Full path with a real Home Assistant | Every pull request |
 | Visual | Playwright screenshots | Phone and desktop, light and dark | Every pull request |
 
+| Accessibility | Playwright with axe on the demo page | Every state of the card in both themes and languages: axe, keyboard, accessibility tree, reflow, text size, contrast, forced colours | Every pull request (**open**, comes with the audit) |
+
 Most tests belong in the first two rows. End-to-end tests are slow, so they cover a few complete journeys only.
+
+## Accessibility and usability
+
+axe finds only part of the problems. Each requirement (A11Y-*, USE-*) therefore has a fixed place where it is checked:
+
+| Check | Where | Requirements |
+|---|---|---|
+| Texts: both languages complete, length | Unit | I18N-1, USE-7 |
+| Roles, states, focus after an action, status messages | Component or Accessibility | A11Y-1, A11Y-4, A11Y-6, A11Y-9, A11Y-16, A11Y-17, A11Y-19, A11Y-20 |
+| axe in every state, light and dark | Accessibility | A11Y-2, A11Y-5, A11Y-10 |
+| Contrast of bars, icons, borders and focus, measured from the rendered colours | Accessibility | A11Y-8, A11Y-11, USE-2 |
+| Accessibility tree as a fixed snapshot | Accessibility | A11Y-18, A11Y-19 |
+| 320 px, 320 × 256 px, 200 % text, text spacing | Accessibility | A11Y-13 to A11Y-15 |
+| Forced colours, reduced motion | Accessibility | A11Y-3, A11Y-21 |
+| axe, keyboard and the visual editor in a real Home Assistant | End-to-end | A11Y-1, A11Y-2, A11Y-7 |
+| Working through typical tasks in a browser, and looking at screenshots of the changed states | By hand, by the author of the change | USE-*, A11Y-12, A11Y-13, A11Y-21 |
+
+**When it is required**
+
+- Every change to the interface: all automatic checks, plus the last row for the states it touches. The pull request names the states and what was found.
+- A new view, panel or dialog: add its states to the automatic checks in the same pull request.
+- Before a release with changes to the interface: update the date and the results in [accessibility.md](accessibility.md).
+
+**What the checks must not depend on:** the check by hand is done by whoever makes the change, a person or an AI agent, in a normal browser. No step needs a second person, a real phone or a real screen reader. What can only be checked that way is listed as "not verifiable" in accessibility.md. It is never assumed to work.
+
+A rule is never switched off and no exception is added to make a check pass. What cannot be fixed becomes a known gap with its reason.
 
 ## End-to-end setup
 
