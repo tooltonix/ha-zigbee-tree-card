@@ -39,6 +39,8 @@ class StubIcon extends HTMLElement {
     svg.setAttribute('viewBox', '0 0 24 24');
     svg.setAttribute('width', '100%');
     svg.setAttribute('height', '100%');
+    // As in Home Assistant: larger text around an icon does not move it.
+    svg.style.display = 'block';
     const shape = document.createElementNS(svg.namespaceURI, 'path');
     shape.setAttribute('d', path);
     shape.setAttribute('fill', 'currentColor');
