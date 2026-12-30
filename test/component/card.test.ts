@@ -588,6 +588,30 @@ describe('card', () => {
     expect(query('.open-filters')?.getBoundingClientRect().right).toBeCloseTo(right);
   });
 
+  it('FIND-6 centres the number and the icon in their circles', async () => {
+    await mount(fakeHass().hass);
+    const centre = ({ left, right, top, bottom }: DOMRect) => [
+      (left + right) / 2,
+      (top + bottom) / 2,
+    ];
+    const near = (inner: DOMRect, outer: DOMRect) => {
+      const [x = 0, y = 0] = centre(outer);
+      const [left = 0, top = 0] = centre(inner);
+      // Half a pixel can come from the height of the font.
+      expect(Math.abs(left - x)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(top - y)).toBeLessThanOrEqual(0.5);
+    };
+    const badge = query('.open-problems ~ .badge') as HTMLElement;
+    const text = document.createRange();
+    text.selectNodeContents(badge);
+    near(text.getBoundingClientRect(), badge.getBoundingClientRect());
+    // A circle for one digit.
+    expect(badge.offsetWidth).toBe(badge.offsetHeight);
+    const button = query('.open-problems') as HTMLElement;
+    const icon = button.querySelector('ha-icon') as HTMLElement;
+    near(icon.getBoundingClientRect(), button.getBoundingClientRect());
+  });
+
   it('FIND-8 a problem and the filters replace each other, and a scan resets both', async () => {
     await mount(fakeHass().hass);
     await press('.open-filters');

@@ -1009,7 +1009,9 @@ export class ZigbeeTreeCard extends LitElement {
         position: relative;
       }
       .tool button {
-        display: block;
+        display: flex;
+        align-items: center;
+        justify-content: center;
         width: 44px;
         height: 44px;
         border-radius: 50%;
@@ -1030,12 +1032,16 @@ export class ZigbeeTreeCard extends LitElement {
         top: -4px;
         right: -4px;
         box-sizing: border-box;
-        min-width: 18px;
-        padding: 0 4px;
-        border-radius: 9px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 20px;
+        height: 20px;
+        padding: 0 5px;
+        border-radius: 10px;
         font-size: 12px;
         font-weight: 500;
-        line-height: 18px;
+        line-height: 1;
         color: var(--card-background-color, #fff);
         background: var(--primary-text-color, #212121);
       }
