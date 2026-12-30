@@ -106,7 +106,7 @@ test('MAP-3: no answer leads to a message and keeps the old tree', async ({ page
   await scan(card).click();
   await expect(card.getByRole('button', { name: 'Scanning' })).toBeVisible();
   await page.clock.fastForward(181_000);
-  await expect(card.getByRole('status')).toContainText('No new map arrived.');
+  await expect(card.getByRole('status').filter({ hasText: 'No new map arrived.' })).toBeVisible();
   await expect(card.locator('li')).toHaveCount(36);
 });
 

@@ -701,7 +701,7 @@ describe('card', () => {
     await press('.open-filters');
     expect(
       [...(card.shadowRoot?.querySelectorAll('.filter') ?? [])].map((b) => b.textContent?.trim()),
-    ).toEqual(['1 router', '2 end devices', '1 weak link', '2 hops max.']);
+    ).toEqual(['1 router', '2 end devices', '1 weak link', 'Most hops (2)']);
     await press('[data-focus="f:end_device"]');
     expect(query('.selection')?.textContent).toContain('2 of 3 devices');
     await press('[data-focus="f:router"]');
@@ -900,7 +900,7 @@ describe('card', () => {
 
   it('MAP-6 explains a missing package or entity', async () => {
     await mount(fakeHass({ states: {} }).hass);
-    expect(content()).toContain('install the map package');
+    expect(content()).toContain('An administrator can install it');
     card.remove();
     await mount(fakeHass().hass, { entity: 'sensor.nope' });
     expect(content()).toContain('sensor.nope was not found');

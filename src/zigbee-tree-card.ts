@@ -1,5 +1,11 @@
 import { css, html, LitElement, nothing, type PropertyValues } from 'lit';
-import { type CardConfig, DEFAULT_SCAN_BUTTON, DEFAULT_SENSOR, parseConfig } from './config';
+import {
+  type CardConfig,
+  DEFAULT_SCAN_BUTTON,
+  DEFAULT_SENSOR,
+  pageLanguage,
+  parseConfig,
+} from './config';
 import { detailsStyles, renderDetails } from './details';
 import { configForm } from './editor';
 import { filterStyles, renderFilters } from './filter-panel';
@@ -117,6 +123,8 @@ export class ZigbeeTreeCard extends LitElement {
     if (next.base_topic !== this.config.base_topic) this.stopLive();
     this.config = next;
     this.sensorState = undefined;
+    // Otherwise a card with a wrong sensor would keep the map of the one before.
+    this.sensorMap = null;
     this.changed();
   }
 
@@ -133,7 +141,7 @@ export class ZigbeeTreeCard extends LitElement {
   }
 
   static getConfigForm() {
-    return configForm(document.documentElement.lang || 'en');
+    return configForm(pageLanguage());
   }
 
   override connectedCallback(): void {
@@ -733,6 +741,10 @@ export class ZigbeeTreeCard extends LitElement {
     if (entity && !this.hass?.states[entity]) {
       return html`<div class="empty"><p>${t('no_entity', { entity })}</p></div>`;
     }
+    const sensor = this.sensorId;
+    if (sensor && this.hass?.states[sensor]?.state === 'unavailable') {
+      return html`<div class="empty"><p>${t('not_ready', { entity: sensor })}</p></div>`;
+    }
     return html`<div class="empty">
       <p><strong>${t('no_map')}</strong></p>
       <p>${t(this.canScan() ? 'no_map_scan' : 'no_map_wait')}</p>
@@ -785,12 +797,12 @@ export class ZigbeeTreeCard extends LitElement {
   }
 
   private get resultText(): string {
+    return this.left === 0 && this.query.trim() ? this.i18n.t('no_match') : this.countText;
+  }
+
+  private get countText(): string {
     const { t, number } = this.i18n;
-    if (this.left === 0 && this.query.trim()) return t('no_match');
-    return t('filtered', {
-      count: number(this.left),
-      total: number(this.devices.length),
-    });
+    return t('filtered', { count: number(this.left), total: number(this.devices.length) });
   }
 
   private tool(
@@ -920,7 +932,7 @@ export class ZigbeeTreeCard extends LitElement {
     const shared: PanelContext = {
       i18n: this.i18n,
       left: this.left,
-      result: this.resultText,
+      result: this.countText,
       announcement: this.announcement,
       clear: () => this.reset(),
       close: () => this.closePanel(),
@@ -1006,7 +1018,7 @@ export class ZigbeeTreeCard extends LitElement {
       </div>
       ${
         scannedAt !== null && now - scannedAt > OLD_MAP
-          ? this.message('warn', t('old_map'))
+          ? this.message('warn', t(this.canScan() ? 'old_map' : 'old_map_wait'))
           : nothing
       }
       ${
@@ -1157,7 +1169,7 @@ export class ZigbeeTreeCard extends LitElement {
         border-radius: 10px;
         font-size: 12px;
         font-weight: 500;
-        line-height: 1.34;
+        line-height: 1;
         color: var(--card-background-color, #fff);
         background: var(--primary-text-color, #212121);
       }
@@ -1250,6 +1262,9 @@ if (!customElements.get('zigbee-tree-card')) {
   registry.customCards.push({
     type: 'zigbee-tree-card',
     name: 'Zigbee Tree Card',
-    description: 'Your Zigbee mesh as a readable tree.',
+    // Read when the picker opens. The page has its language by then.
+    get description() {
+      return localizer(pageLanguage()).t('card_description');
+    },
   });
 }

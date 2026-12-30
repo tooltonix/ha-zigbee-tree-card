@@ -39,7 +39,7 @@ dialog "Search and filter" [modal]
     heading "Connection" [level=3]
     group "Connection"
       button "1 weak link"
-      button "2 hops max."
+      button "Most hops (2)"
   status [live=polite]
     text "2 of 19 devices"
   text "2 of 19 devices"

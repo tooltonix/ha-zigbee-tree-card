@@ -7,7 +7,7 @@ export interface PanelContext {
   i18n: Localizer;
   /** How many devices the search, the filters or the open problem leave. */
   left: number;
-  /** The same as text. */
+  /** How many of how many devices are left. */
   result: string;
   /** What a screen reader hears after an action. */
   announcement: string;
