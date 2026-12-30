@@ -45,6 +45,12 @@ Each version is usable on its own. Version 1.0 covers the [reference card](compa
 - [x] Areas and device types as chips in front of the other filters
 - [x] Numbers that count with the active filters
 
+## 0.5 – Panels for problems and filters
+
+- [x] Round buttons for problems, scan and filters in the header
+- [x] Panels from the right for problems and for search with all filters
+- [x] Closing a panel keeps search and filters
+
 The next milestones have no version number yet, so that smaller releases fit in between.
 
 ## Big screen

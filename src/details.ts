@@ -97,7 +97,7 @@ export function renderDetails(ctx: DetailsContext): TemplateResult {
 }
 
 export const detailsStyles = css`
-  dialog {
+  .details {
     box-sizing: border-box;
     width: min(420px, calc(100vw - 32px));
     max-height: 85vh;
@@ -108,7 +108,7 @@ export const detailsStyles = css`
     color: var(--primary-text-color, #212121);
     background: var(--card-background-color, #fff);
   }
-  dialog::backdrop {
+  .details::backdrop {
     background: rgb(0 0 0 / 45%);
   }
   .sheet {
@@ -165,7 +165,7 @@ export const detailsStyles = css`
   }
   /* A bottom sheet on phones. */
   @media (max-width: 600px) {
-    dialog {
+    .details {
       width: 100vw;
       max-width: 100vw;
       margin: auto 0 0;

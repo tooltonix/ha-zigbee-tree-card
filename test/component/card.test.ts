@@ -122,6 +122,7 @@ describe('card', () => {
     ]);
     (query('[data-focus="t:0x01"]') as HTMLButtonElement).click();
     await settle();
+    query('.open-problems')?.click();
     entry('not seen').click();
     await settle();
     expect(entry('not seen').getAttribute('aria-expanded')).toBe('true');
@@ -131,6 +132,7 @@ describe('card', () => {
     expect(root.querySelector('.affected p')?.textContent).toContain('Check the power supply');
     target.click();
     await settle();
+    expect(query<HTMLDialogElement>('dialog.problems')?.open).toBe(false);
     const row = root.querySelector('.row.selected') as HTMLElement;
     expect(row.textContent).toContain(EVIL);
     expect(row.contains(root.activeElement)).toBe(true);
@@ -140,14 +142,15 @@ describe('card', () => {
     expect(root.querySelector('.selected')).toBeNull();
   });
 
-  it('INS-1 says so if there are no problems', async () => {
+  it('INS-1 has no button for problems if there are none', async () => {
     const { hass } = fakeHass();
     const healthy = map(NOW);
     healthy.attributes.nodes = healthy.attributes.nodes.slice(0, 2);
     for (const node of healthy.attributes.nodes) node.failed = [];
     hass.states[SENSOR] = healthy;
     await mount(hass);
-    expect(content()).toContain('No problems found');
+    expect(query('.open-problems')).toBeNull();
+    expect(query('.open-filters')).not.toBeNull();
   });
 
   it('INS-1 battery_low moves the limit', async () => {
@@ -265,19 +268,31 @@ describe('card', () => {
   it('A11Y-2 has touch targets of at least 44 px and no scrolling at 320 px', async () => {
     document.body.style.width = '320px';
     const root = await mount(fakeHass().hass);
-    query('.problem')?.click();
-    await settle();
+    const check = () => {
+      let checked = 0;
+      for (const button of root.querySelectorAll('button, select, input')) {
+        if (button.closest('dialog:not([open])')) continue;
+        const box = button.getBoundingClientRect();
+        expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+        checked++;
+      }
+      return checked;
+    };
+    const closed = check();
+    for (const name of ['problems', 'filters']) {
+      query(`.open-${name}`)?.click();
+      query(`dialog.${name} .problem`)?.click();
+      await settle();
+      expect(check()).toBeGreaterThan(closed);
+      const panel = query(`dialog.${name}`) as HTMLDialogElement;
+      expect(panel.querySelector('.body')?.scrollWidth).toBeLessThanOrEqual(panel.clientWidth);
+      panel.close();
+    }
     expect(query('.affected button')).not.toBeNull();
-    query('.search-toggle')?.click();
-    await settle();
     query('button.main')?.click();
     await settle();
-    expect(query<HTMLDialogElement>('dialog')?.open).toBe(true);
-    for (const button of root.querySelectorAll('button, select, input')) {
-      const box = button.getBoundingClientRect();
-      const least = button.closest('.chip') ? 36 : 44;
-      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(least);
-    }
+    expect(query<HTMLDialogElement>('dialog.details')?.open).toBe(true);
+    check();
     expect(card.scrollWidth).toBeLessThanOrEqual(320);
     document.body.style.width = '';
   });
@@ -322,7 +337,7 @@ describe('card', () => {
   const openDetails = async (id: string): Promise<HTMLDialogElement> => {
     query(`[data-focus="m:${id}"]`)?.click();
     await settle();
-    return query('dialog') as HTMLDialogElement;
+    return query('dialog.details') as HTMLDialogElement;
   };
   const action = (dialog: HTMLElement, text: string): HTMLButtonElement | undefined =>
     [...dialog.querySelectorAll('button')].find((button) => button.textContent?.includes(text));
@@ -416,6 +431,10 @@ describe('card', () => {
     expect(names('.row.path')).toEqual(['Coordinator', 'Plug', EVIL]);
     expect(names('.row.selected')).toEqual([EVIL]);
     expect(names('.row.faded')).toEqual(['Lost']);
+    // Neither the device nor the nodes above it change their background, also with the focus.
+    query('[data-focus="m:0x02"]')?.focus();
+    for (const element of root.querySelectorAll('.row, .row button'))
+      expect(getComputedStyle(element).backgroundColor).toBe('rgba(0, 0, 0, 0)');
     query('h2')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await settle();
     expect(names('.row.path')).toEqual([]);
@@ -446,36 +465,216 @@ describe('card', () => {
     expect(query('.affected')).toBeNull();
   });
 
-  it('FIND-1 searches, moves on with Enter and keeps the focus', async () => {
-    await mount(fakeHass({ areas: { hall: { name: 'Hall' } } }).hass);
-    await press('.search-toggle');
+  const panel = () => query('dialog.filters') as HTMLDialogElement;
+  const focused = () => card.shadowRoot?.activeElement?.getAttribute('data-focus');
+  const type = async (text: string) => {
     const input = query('input') as HTMLInputElement;
-    expect(card.shadowRoot?.activeElement).toBe(input);
-    const type = async (text: string) => {
-      input.value = text;
-      input.dispatchEvent(new InputEvent('input'));
-      await settle();
-    };
+    input.value = text;
+    input.dispatchEvent(new InputEvent('input'));
+    await settle();
+  };
+  const key = async (target: Element | null, name: string) => {
+    target?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }),
+    );
+    await settle();
+  };
+
+  it('FIND-1 FIND-7 searches in the panel and moves on in the bar', async () => {
+    await mount(fakeHass({ areas: { hall: { name: 'Hall' } } }).hass);
+    await press('.open-filters');
+    expect(focused()).toBe('search');
     await type('l');
     expect(labels('.row.match')).toEqual(['Plug', EVIL, 'Lost'].filter((name) => /l/i.test(name)));
+    expect(focused()).toBe('search');
+    await key(query('input'), 'Enter');
+    expect(panel().open).toBe(false);
+    // Enter leads to the match that is already selected.
+    expect(focused()).toBe('m:0x01');
     expect(query('.count')?.textContent).toMatch(/^1 \/ \d$/);
     const first = labels('.row.selected');
-    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-    await settle();
+    await press('[data-focus="next"]');
     expect(query('.count')?.textContent).toMatch(/^2 \/ \d$/);
     expect(labels('.row.selected')).not.toEqual(first);
-    expect(card.shadowRoot?.activeElement).toBe(input);
+    await press('.open-filters');
     await type('nothing like this');
-    expect(query('.count')?.textContent).toBe('No match');
-    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    await settle();
-    expect(input.value).toBe('');
+    expect(query('.filters .result')?.textContent).toBe('0 of 3 devices');
+    expect(query('.selection')?.textContent).toContain('No match');
+    expect(query<HTMLButtonElement>('.filters .show')?.disabled).toBe(true);
+    await key(query('input'), 'Enter');
+    expect(panel().open).toBe(true);
+  });
+
+  it('FIND-4 FIND-6 closing the panel keeps search and filters', async () => {
+    await mount(fakeHass().hass);
+    const close = {
+      esc: () => key(query('input'), 'Escape'),
+      button: () => press('.filters .close'),
+      beside: async () => {
+        for (const event of ['pointerdown', 'click'])
+          panel().dispatchEvent(new MouseEvent(event, { bubbles: true }));
+        await settle();
+      },
+    };
+    for (const how of Object.values(close)) {
+      await press('.open-filters');
+      expect(panel().open).toBe(true);
+      await type('lost');
+      if (query('[data-focus="f:end_device"]')?.getAttribute('aria-pressed') !== 'true')
+        await press('[data-focus="f:end_device"]');
+      await how();
+      expect(panel().open).toBe(false);
+      expect(focused()).toBe('open-filters');
+      expect(query<HTMLInputElement>('input')?.value).toBe('lost');
+      expect(query('.open-filters ~ .badge')?.textContent).toBe('2');
+      expect(labels()).toEqual(['Coordinator', 'Plug', EVIL, 'Lost']);
+      // A later update must not open it again.
+      card.hass = { ...(card.hass as HomeAssistant), language: 'de' };
+      await settle();
+      expect(panel().open).toBe(false);
+      card.hass = { ...(card.hass as HomeAssistant), language: 'en' };
+      await settle();
+    }
+    // Without a panel, Esc resets everything.
+    await key(query('h2'), 'Escape');
+    expect(query('.open-filters ~ .badge')).toBeNull();
     expect(query('.selection')).toBeNull();
+  });
+
+  it('FIND-6 a selection of text that ends next to the panel does not close it', async () => {
+    await mount(fakeHass().hass);
+    await press('.open-filters');
+    query('input')?.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, composed: true }));
+    // The browser sends the click to the common ancestor, which is the dialog.
+    panel().dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await settle();
+    expect(panel().open).toBe(true);
+  });
+
+  it('FIND-6 the filter button says how many filters are active', async () => {
+    await mount(fakeHass().hass);
+    const toggle = query('.open-filters');
+    expect(toggle?.getAttribute('aria-label')).toBe('Search and filter');
+    expect(toggle?.hasAttribute('aria-describedby')).toBe(false);
+    await press('.open-filters');
+    await press('[data-focus="f:router"]');
+    expect(query('.open-filters ~ .badge')?.textContent).toBe('1');
+    expect(query(`#${toggle?.getAttribute('aria-describedby')}`)?.textContent).toBe('1 active');
+    query('[data-focus="filters-clear"]')?.focus();
+    await press('[data-focus="filters-clear"]');
+    expect(query('.open-filters ~ .badge')).toBeNull();
+    expect(panel().open).toBe(true);
+    expect(focused()).toBe('filters-clear');
+  });
+
+  it('FIND-6 has round buttons for problems, scan and filters in this order', async () => {
+    const { hass } = fakeHass();
+    await mount(hass);
+    const names = () =>
+      [...(card.shadowRoot?.querySelectorAll('.tools button') ?? [])].map((button) =>
+        button.getAttribute('aria-label'),
+      );
+    expect(names()).toEqual(['Problems', 'Scan', 'Search and filter']);
+    expect(query('.tools')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('3 3 problems');
+    const boxes = [...(card.shadowRoot?.querySelectorAll('.tools button') ?? [])].map((button) =>
+      button.getBoundingClientRect(),
+    ) as [DOMRect, DOMRect, DOMRect];
+    expect(new Set(boxes.map(({ top }) => top)).size).toBe(1);
+    expect(boxes[1].left - boxes[0].right).toBeGreaterThanOrEqual(8);
+    const { right } = boxes[2];
+    card.setConfig({ show_scan: false });
+    await settle();
+    expect(names()).toEqual(['Problems', 'Search and filter']);
+    expect(query('.open-filters')?.getBoundingClientRect().right).toBeCloseTo(right);
+  });
+
+  it('FIND-8 a problem and the filters replace each other, and a scan resets both', async () => {
+    await mount(fakeHass().hass);
+    await press('.open-filters');
+    await type('lost');
+    await press('[data-focus="f:end_device"]');
+    await press('.filters .close');
+    await press('.open-problems');
+    expect(query('.problems .note')?.textContent).toContain('replaces the search and filters');
+    await press('[data-focus="s:stale"]');
+    expect(labels()).toEqual(['Coordinator', 'Plug', EVIL]);
+    expect(query<HTMLInputElement>('input')?.value).toBe('');
+    expect(query('[data-focus="f:end_device"]')?.getAttribute('aria-pressed')).toBe('false');
+    expect(query('.problems .note')).toBeNull();
+    await press('.problems .close');
+    expect(focused()).toBe('open-problems');
+    expect(query('#problems-count')?.textContent).toBe('3 problems and 1 active');
+
+    await press('.open-filters');
+    expect(query('.filters .note')?.textContent).toContain('replaces the chosen problem');
+    // The numbers do not count with the problem, because a tap replaces it.
+    expect(query('[data-focus="f:router"]')?.textContent?.trim()).toBe('1 router');
+    await press('[data-focus="f:router"]');
+    expect(query('.affected')).toBeNull();
+    expect(labels()).toEqual(['Coordinator', 'Plug']);
+    await press('.filters .close');
+    await press('.open-problems');
+    await press('[data-focus="s:stale"]');
+    await press('.problems .close');
+    await press('.open-filters');
+    await type('lost');
+    expect(query('.affected')).toBeNull();
+    expect(labels('.row.selected')).toEqual(['Lost']);
+    await press('.filters .close');
+
+    await press('.scan');
+    expect(query('.selection')).toBeNull();
+    expect(labels()).toHaveLength(4);
+    expect(query('.time')?.textContent).toContain('Scanning');
+  });
+
+  it('FIND-6 the focus finds a place if the last problem is solved meanwhile', async () => {
+    const { hass } = fakeHass();
+    await mount(hass);
+    await press('.open-problems');
+    const healthy = map(NOW);
+    healthy.attributes.nodes = healthy.attributes.nodes.slice(0, 2);
+    for (const node of healthy.attributes.nodes) node.failed = [];
+    card.hass = { ...hass, states: { ...hass.states, [SENSOR]: healthy } };
+    await settle();
+    expect(query('dialog.problems')?.textContent).toContain('No problems found');
+    await press('.problems .close');
+    expect(focused()).toBe('open-filters');
+  });
+
+  it('FIND-7 counts what is left and leads to it', async () => {
+    await mount(fakeHass().hass);
+    await press('.open-filters');
+    expect(query('.filters .result')?.textContent).toBe('3 of 3 devices');
+    // Without a filter there is nothing to lead to.
+    await press('.filters .show');
+    expect(focused()).toBe('open-filters');
+    await press('.open-problems');
+    await press('[data-focus="s:stale"]');
+    await press('[data-focus="t:0x00"]');
+    expect(query('.problems .result')?.textContent).toBe('1 of 3 devices');
+    expect(query('.problems .show')?.textContent?.trim()).toBe('Show 1 device');
+    await press('.problems .show');
+    expect(query<HTMLDialogElement>('dialog.problems')?.open).toBe(false);
+    expect(focused()).toBe('m:0x02');
+    expect(labels('.row.selected')).toEqual([]);
+  });
+
+  it('A11Y-4 closes the panel if the card leaves the page', async () => {
+    await mount(fakeHass().hass);
+    await press('.open-filters');
+    const { parentElement } = card;
+    card.remove();
+    parentElement?.append(card);
+    await settle();
+    expect(panel().open).toBe(false);
+    await openDetails('0x01');
+    expect(panel().open).toBe(false);
   });
 
   it('FIND-3 combines filters and says if nothing is left', async () => {
     await mount(fakeHass().hass);
-    await press('.search-toggle');
+    await press('.open-filters');
     expect(
       [...(card.shadowRoot?.querySelectorAll('.filter') ?? [])].map((b) => b.textContent?.trim()),
     ).toEqual(['1 router', '2 end devices', '1 weak link', '2 hops max.']);
@@ -488,8 +687,7 @@ describe('card', () => {
     const weak = query('[data-focus="f:weak"]') as HTMLButtonElement;
     expect(weak.textContent?.trim()).toBe('0 weak links');
     expect(weak.disabled).toBe(true);
-    // Closing the search resets the filters.
-    await press('.search-toggle');
+    await press('[data-focus="filters-clear"]');
     expect(labels()).toHaveLength(4);
   });
 
@@ -497,7 +695,7 @@ describe('card', () => {
     const { hass } = fakeHass({ areas: { hall: { name: 'Hall' } } });
     hass.devices.d1 = { ...(hass.devices.d1 as { id: string; identifiers: [] }), area_id: 'hall' };
     await mount(hass);
-    await press('.search-toggle');
+    await press('.open-filters');
     const choose = async (name: string, value: string) => {
       const select = query(`[data-focus="d:${name}"]`) as HTMLSelectElement;
       select.value = value;
@@ -507,10 +705,6 @@ describe('card', () => {
     };
     expect(await choose('area', 'Hall')).toEqual(['All areas', 'Hall (1)', 'No area (2)']);
     expect(labels()).toEqual(['Coordinator', 'Plug']);
-    // The chip shows the choice.
-    const chips = () =>
-      [...(card.shadowRoot?.querySelectorAll('.dropdown b') ?? [])].map((b) => b.textContent);
-    expect(chips()).toEqual(['Hall', 'Device types']);
     expect(await choose('kind', '')).toEqual([
       'All device types',
       'Plugs and switches (1)',
@@ -640,7 +834,7 @@ describe('card', () => {
     card.remove();
     document.body.append(card);
     await settle();
-    expect(query<HTMLDialogElement>('dialog')?.open).toBe(false);
+    expect(query<HTMLDialogElement>('dialog.details')?.open).toBe(false);
   });
 
   it('DET-1 closes the details of a device that a new map no longer contains', async () => {

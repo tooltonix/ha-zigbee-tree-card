@@ -2,8 +2,7 @@ import { type Device, pathTo } from './insights';
 import { linkLevel, type Thresholds } from './link-quality';
 import type { MeshTree } from './types';
 
-export const FILTERS = ['router', 'end_device', 'weak', 'far'] as const;
-export type Filter = (typeof FILTERS)[number];
+export type Filter = 'router' | 'end_device' | 'weak' | 'far';
 
 /** Case and accents do not matter: "kuche" finds "Küche". */
 const simplify = (text: string): string =>

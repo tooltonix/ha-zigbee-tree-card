@@ -314,12 +314,8 @@ export const listStyles = css`
     text-decoration: underline 2px var(--primary-color, #03a9f4);
     text-underline-offset: 3px;
   }
-  .row.path {
-    border-radius: 8px;
-    background: color-mix(in srgb, var(--primary-color, #03a9f4) 8%, transparent);
-  }
-  .row.selected {
-    background: color-mix(in srgb, var(--primary-color, #03a9f4) 20%, transparent);
+  .row.selected .label {
+    font-weight: 700;
   }
   button:focus-visible {
     outline: 2px solid var(--primary-color, #03a9f4);
@@ -336,6 +332,8 @@ export const listStyles = css`
     --mdc-icon-size: 18px;
   }
   .main {
+    /* The background never changes, not even while a finger is on it. */
+    -webkit-tap-highlight-color: transparent;
     /* Keeps a row that is scrolled to clear of the bar at the bottom. */
     scroll-margin: 72px 0;
     flex: 1;
@@ -345,9 +343,6 @@ export const listStyles = css`
     align-items: flex-start;
     gap: 6px;
     text-align: left;
-  }
-  button.main:hover {
-    background: color-mix(in srgb, var(--primary-text-color, #212121) 6%, transparent);
   }
   .icon {
     position: relative;
