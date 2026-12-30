@@ -6,4 +6,4 @@
 
 **Decision.** Build a card only.
 
-**Consequences.** One language and one release file. Users must add a small YAML sensor once. If this proves to be the main obstacle, a companion integration that creates the sensor can follow.
+**Consequences.** One language and one release file. Users must add a small YAML sensor once (no longer true: since [ADR 2](0002-template-sensor-as-data-source.md) it is optional). If this proves to be the main obstacle, a companion integration that creates the sensor can follow.

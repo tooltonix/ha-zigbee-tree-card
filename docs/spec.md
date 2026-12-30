@@ -209,7 +209,7 @@ Every theme for Home Assistant sets the same variables. The card supports themes
 | ID | Requirement |
 |---|---|
 | PERF-1 | The tree is recalculated only when the map changes. Unrelated state changes cause no re-render. |
-| PERF-2 | 200 devices render in under 100 ms on the CI runner, in every layout. So far a test measures only how long the tree takes to build. |
+| PERF-2 | The tree for 200 devices is built in under 100 ms on the CI runner. **Planned:** the same limit for drawing it, in every layout. |
 | PERF-3 | The bundle is at most 60 kB gzipped, including Lit. |
 
 ## 4. Configuration

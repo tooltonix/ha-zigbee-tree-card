@@ -15,11 +15,11 @@ Strict test-first applies to logic and behaviour. Pure styling is looked at in t
 
 | Layer | Tool | Covers | Runs |
 |---|---|---|---|
-| Unit | Vitest | Tree, search, filters, problems, diagnosis, link quality, configuration, device matching, translations | Every push |
-| Property-based | fast-check | Random maps: no cycles, no lost or duplicated device, same result for any input order | Every push |
-| Component | Vitest browser mode | List, panels, details, rows, collapsing, scan states, keyboard, more-info event, escaping | Every push |
-| End-to-end | Playwright | Full path with a real Home Assistant | Every pull request |
-| Accessibility | Playwright with axe on the demo page | Every state of the card in both themes and languages: axe, keyboard, accessibility tree, reflow, text size, contrast, forced colours | Every pull request (`npm run build:demo`, then `npm run test:a11y`) |
+| Unit | Vitest | Tree, search, filters, problems, diagnosis, link quality, configuration, device matching, translations | CI |
+| Property-based | fast-check | Random maps: no cycles, no lost or duplicated device, same result for any input order | CI |
+| Component | Vitest browser mode | List, panels, details, rows, collapsing, scan states, keyboard, more-info event, escaping | CI |
+| End-to-end | Playwright | Full path with a real Home Assistant | CI |
+| Accessibility | Playwright with axe on the demo page | Every state of the card in both themes and languages: axe, keyboard, accessibility tree, reflow, text size, contrast, forced colours | CI (`npm run build:demo`, then `npm run test:a11y`) |
 
 There are no automatic comparisons of screenshots. Most tests belong in the first two rows. End-to-end tests are slow, so they cover a few complete journeys only.
 
@@ -109,9 +109,9 @@ Fixtures use invented names and addresses. Never commit a real network map.
 
 | Trigger | Jobs |
 |---|---|
-| Push to `main` | Type check, lint, unit, property and component tests, build, bundle size |
-| Pull request | All of the above, end-to-end on the minimum and the current stable Home Assistant, build of the demo. Marketplace check (`hacs/action`), except for forks |
+| Pull request and push to `main` | Type check, lint, unit, property and component tests, build, bundle size, build of the demo, accessibility checks, end-to-end on the minimum and the current stable Home Assistant |
+| Pull request, except from forks | Marketplace check (`hacs/action`) |
 | Release | Unit tests, build, bundle size, then the Marketplace check on the new release |
 | Weekly | Marketplace check |
 
-Coverage must be at least 95 % of branches in `src/model`, `src/sources` and `src/config.ts`. There is no overall coverage target, because it rewards the wrong tests.
+Coverage must be at least 95 % of branches in `src/model`, `src/sources`, `src/i18n`, `src/ha/device-data.ts`, `src/config.ts` and `src/scan.ts` together. There is no overall coverage target, because it rewards the wrong tests.
