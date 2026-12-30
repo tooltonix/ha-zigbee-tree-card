@@ -156,6 +156,12 @@ The card never starts a scan on its own. Only the **Scan** button does. During a
 
 **The tree differs from the Zigbee2MQTT map.** The scan does not ask for real routes. The card estimates the position of each router from link quality. Zigbee routes also change all the time.
 
+## Accessibility
+
+The card targets WCAG 2.2 AA. It is checked with automatic tests and by keyboard in a browser, but **not with real screen readers**. The results and known gaps are listed in [docs/accessibility.md](docs/accessibility.md).
+
+If something does not work for you, for example with a screen reader, with large text or by keyboard, please [open an issue](https://github.com/tooltonix/ha-zigbee-tree-card/issues).
+
 ## Privacy
 
 The map contains the names and addresses of your devices. Do not post the map, the sensor's attributes or unedited screenshots publicly. With the map package, every user of your Home Assistant can read the map. The card makes no requests to third parties.
@@ -168,6 +174,7 @@ The map contains the names and addresses of your devices. Do not post the map, t
 | [Feature comparison](docs/comparison.md) | What the best existing card does and what this one adds |
 | [Architecture](docs/architecture.md) | Data flow, modules, tree algorithm, tooling |
 | [Testing](docs/testing.md) | Test-driven workflow, test layers, end-to-end setup |
+| [Accessibility](docs/accessibility.md) | Target, result for each WCAG criterion, known gaps |
 | [Roadmap](docs/roadmap.md) | Milestones and definition of done |
 | [Decisions](docs/adr/README.md) | Why the main choices were made |
 | [Contributing](CONTRIBUTING.md) | Workflow, commits, releases |

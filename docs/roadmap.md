@@ -51,6 +51,12 @@ Each version is usable on its own. Version 1.0 covers the [reference card](compa
 - [x] Panels from the right for problems and for search with all filters
 - [x] Closing a panel keeps search and filters
 
+## Accessibility and usability
+
+- [x] Requirements in the specification, rules for contributions
+- [ ] Audit against every criterion of WCAG 2.2 A and AA, in all states of the card
+- [ ] Fix what the audit finds, with tests that run in CI
+
 The next milestones have no version number yet, so that smaller releases fit in between.
 
 ## Big screen
@@ -77,6 +83,7 @@ The next milestones have no version number yet, so that smaller releases fit in 
 
 ## 1.0
 
+- [ ] No open accessibility or usability requirement without a documented reason
 - [ ] Two weeks of use at home, replacing the original card
 - [ ] Feedback from at least three other installations, one of them with ZHA
 - [ ] Submission to the default catalog
@@ -93,4 +100,4 @@ The next milestones have no version number yet, so that smaller releases fit in 
 
 ## Definition of done
 
-A change is done when its tests name the requirement, CI is green, the documentation is updated and both languages are complete.
+A change is done when its tests name the requirement, CI is green, the documentation is updated and both languages are complete. A change to the interface also passes the accessibility checks, was looked at in a browser in the states it touches, and leaves [accessibility.md](accessibility.md) correct.

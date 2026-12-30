@@ -131,18 +131,66 @@ Rules for INS-5 to INS-7:
 | MAP-9 | If the connection drops during a scan, the card says so and offers to scan again. With the map sensor, the result still arrives. |
 | MAP-10 | If a router lists the same neighbour twice, its answer was incomplete. The card marks the router and names it under **No route reported**. It does not claim which devices belong to it. |
 
-### Safety, accessibility and language
+### Safety
 
 | ID | Requirement |
 |---|---|
 | SAFE-1 | The card calls at most one Home Assistant action, to request a scan: `input_button.press` on the configured scan button, or `mqtt.publish` to `<base_topic>/bridge/request/networkmap` for administrators without the package. Everything else is read-only. |
 | SAFE-2 | Device names are rendered as text, never as HTML. |
 | SAFE-3 | By default the card makes no requests to third parties. The battery library is the only exception and needs `battery_library: true`. There is no telemetry. |
-| A11Y-1 | All functions work by keyboard with a visible focus. Expand buttons expose `aria-expanded` and name the device. |
-| A11Y-2 | Touch targets are at least 44 × 44 px. Automated checks find no WCAG 2.2 AA violations in light and dark themes. |
-| A11Y-3 | Animations, such as the sliding panel, respect `prefers-reduced-motion`. |
-| A11Y-4 | Dialogs are native modal dialogs with a name. The page behind them cannot be reached by keyboard. A dialog never opens again by itself, and closes if the card leaves the page. |
-| I18N-1 | English and German are included. Other languages fall back to English. |
+
+### Accessibility
+
+The target is [WCAG 2.2](https://www.w3.org/TR/WCAG22/) level AA for the whole card, in every view and state, and for the visual editor as far as the card controls it. This is also the bar that [Home Assistant sets for itself](https://contributors.home-assistant.io/design/foundations/accessibility/). Level AAA applies only where a requirement says so.
+
+**Open** means: not implemented or not proven yet. [accessibility.md](accessibility.md) lists the result for each WCAG criterion. Numbers in brackets are WCAG success criteria. Requirements marked *own rule* go beyond WCAG and Home Assistant's guidelines.
+
+| ID | Status | Requirement |
+|---|---|---|
+| A11Y-1 | done | All functions work by keyboard with a visible focus. Expand buttons expose `aria-expanded` and name the device. |
+| A11Y-2 | done | Touch targets are at least 44 × 44 px (2.5.5, AAA). Automated checks find no WCAG 2.2 AA violations in light and dark themes. |
+| A11Y-3 | done | Animations, such as the sliding panel, respect `prefers-reduced-motion`. |
+| A11Y-4 | done | Dialogs are native modal dialogs with a name. The page behind them cannot be reached by keyboard. A dialog never opens again by itself, and closes if the card leaves the page. |
+| A11Y-5 | open | Every WCAG 2.2 criterion of level A and AA is met, or accessibility.md names the gap and its reason. "The automated check finds nothing" is not proof on its own. The automated check covers every state of the card, not only the list. |
+| A11Y-6 | open | The focus follows the visual order, top to bottom (2.4.3), and Tab leaves the card again (2.1.2). If a focused control disappears, the focus moves to a control that is still there, never to the start of the page. |
+| A11Y-7 | open | The focused control is never covered by other content, such as the bar at the bottom of the card (2.4.11). *Own rule:* it is fully visible, not only in part. |
+| A11Y-8 | open | The focus indicator is at least 2 px thick and has a contrast of at least 3:1 to what is next to it (1.4.11). |
+| A11Y-9 | open | Every dialog and panel has a role, a name and a visible close button (4.1.2). The focus moves into it when it opens and back to the control that opened it when it closes, unless the user chose to go elsewhere. Esc, the close button and a tap next to it close it. Closing never discards input. |
+| A11Y-10 | open | Text has a contrast of at least 4.5:1, large text 3:1 (1.4.3). This includes faded and dimmed rows. |
+| A11Y-11 | open | Icons with a meaning, the bars, borders of input fields and the look of states such as "on" have a contrast of at least 3:1 (1.4.11), including in faded and dimmed rows. Disabled controls are exempt. |
+| A11Y-12 | open | Colour is never the only signal (1.4.1): a number, a text or a shape says the same. |
+| A11Y-13 | open | With text at 200 %, by zoom or by larger text alone, nothing overlaps or gets cut off, and all functions stay usable (1.4.4). A name may end with "…" if the details show it in full. |
+| A11Y-14 | open | At a width of 320 px, and at 320 × 256 px (400 % zoom on a small desktop screen), nothing scrolls sideways and all functions stay usable (1.4.10). This includes panels and dialogs. |
+| A11Y-15 | open | With the text spacing of 1.4.12, nothing overlaps or gets cut off. The exception for names in A11Y-13 applies. |
+| A11Y-16 | open | Screen readers learn about results without a change of focus (4.1.3): scan started, new map, scan failed, number of devices left by search and filters, no match, and the position among the matches. |
+| A11Y-17 | open | Changes of live values, such as link quality or last seen, are never announced. |
+| A11Y-18 | open | The structure is available without seeing it (1.3.1, 1.3.2): the title and groups are headings, devices are nested lists whose depth matches the tree, and reading order matches the visual order. |
+| A11Y-19 | open | Every control has a role and a name that contains its visible text (2.5.3, 4.1.2). States that are visible are also exposed: expanded, selected, search match, filter on, scan running, warning. |
+| A11Y-20 | open | Every input field has a visible label that does not disappear while typing (3.3.2). A placeholder is not a label. |
+| A11Y-21 | open | With forced colours, such as the Windows contrast themes, bars, connector lines, states, focus and the edges of buttons and dialogs stay visible. *Own rule.* |
+| A11Y-22 | open | If the card uses another language than the page, its content carries the right `lang` (3.1.2). All words of the card are then in that language. |
+
+### Usability
+
+These are our own rules. Where Home Assistant has a guideline, the rule links to it.
+
+| ID | Status | Requirement |
+|---|---|---|
+| USE-1 | open | The card looks and behaves like Home Assistant: `ha-card`, Material Design Icons through `ha-icon`, sentence case, and [theme variables](https://contributors.home-assistant.io/design/foundations/color/) for every colour. Fixed colours are only fallbacks and the shade behind dialogs. |
+| USE-2 | open | The card works with any theme. If the colours of the theme have enough contrast to each other, so have those the card mixes from them. |
+| USE-3 | open | The phone comes first: every function works at 320 px with one finger. Nothing is reachable by hover only, so whatever a tooltip says is also available by tapping or as text. |
+| USE-4 | open | Without any option the card shows the map, or says what is missing. |
+| USE-5 | open | [Empty](https://contributors.home-assistant.io/design/patterns/empty-states/), [loading](https://contributors.home-assistant.io/design/patterns/loading/) and [error](https://contributors.home-assistant.io/design/patterns/errors/) states say what is going on and, if the user can do something, what. The card never says "no map" while the map is still on its way. |
+| USE-6 | open | Active search, filters, problem and selection are visible without opening a panel, and one control resets all of them. |
+| USE-7 | open | Texts are short: a button label has at most 30 characters without inserted names and numbers, a sentence at most 20 words. Both languages. |
+| USE-8 | open | The layout does not jump: new live values, opening a panel, selecting a device or collapsing a branch never move the control that was just used. |
+| USE-9 | open | What an icon warns about can also be read as text in the details of the device. |
+
+### Language
+
+| ID | Requirement |
+|---|---|
+| I18N-1 | English and German are included, with all visible texts and accessible names. Configuration errors are still English only (open). Other languages fall back to English. |
 | I18N-2 | Dates, relative times and numbers use the platform's `Intl` functions. |
 
 ### Performance
@@ -198,7 +246,8 @@ The current link quality sensor wins over the value stored in the map. The map v
 
 ## 6. Acceptance for 1.0
 
-- Every requirement above has at least one automated test that names its ID.
+- Every requirement above has at least one automated test that names its ID, or accessibility.md says why it cannot be tested.
+- No accessibility or usability requirement is open without a reason in accessibility.md.
 - Every row of the [feature comparison](comparison.md) is done or listed there as open.
 - A new user gets from installation to a visible tree using only the README.
 - The card has run for two weeks in the author's own home (35 devices) without a wrong parent caused by the card.
