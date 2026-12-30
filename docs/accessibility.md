@@ -11,7 +11,7 @@ This page does not claim conformance. It says what was checked, how, and what is
 | Date | 2026-12-30 |
 | Checked | Version 0.5.0, then the same checks again after the fixes, which are in version 0.5.1 |
 | Browser | Chromium only |
-| States | List, collapsed, selected, search, filter, both panels, no match, details, scan running, timeout, scan failed, connection lost, old map, no map, first scan running, sensor not ready, no rights, unknown sensor, no live results, deep levels, long names (`a11y/states.ts`) |
+| States | List, collapsed, selected, search, filter, both panels, no match, details, scan running, timeout, scan failed, connection lost, old map, no map, first scan running, sensor not ready, no rights, unknown sensor, no live results, deep levels, the same faded, long names (`a11y/states.ts`) |
 | axe | Each state in light and dark, on phone and desktop, in English and German, and once in a custom theme |
 | Contrast of text and graphics | Each state in light, dark, a custom theme and one with translucent cards. The translucent theme and the measured text came with version 0.5.2 |
 | Cut off or overlapping text | Each state at five sizes and text settings, in German, whose texts are longer |

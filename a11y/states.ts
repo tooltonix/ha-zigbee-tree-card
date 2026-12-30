@@ -51,6 +51,22 @@ const openProblem = async ({ card, text }: Context) => {
 type Link = { lqi?: number };
 type Node = { name: string };
 
+/** Nine levels, one below the other. */
+const deepLevels = (card: Locator) =>
+  setMap(card, {
+    nodes: Array.from({ length: 9 }, (_, n) => ({
+      id: `0x0${n}`,
+      name: n ? `Extension socket number ${n}` : 'Coordinator',
+      type: n ? 'Router' : 'Coordinator',
+    })),
+    links: Array.from({ length: 8 }, (_, n) => ({
+      source: `0x0${n + 1}`,
+      target: `0x0${n}`,
+      lqi: 160,
+      relationship: 2,
+    })),
+  });
+
 export const STATES = {
   list: {},
   collapsed: { run: ({ card, text }: Context) => press(card, text.collapse) },
@@ -164,21 +180,13 @@ export const STATES = {
         element.hass = { ...element.hass, states: {}, connection };
       }),
   },
-  'deep levels': {
-    run: ({ card }: Context) =>
-      setMap(card, {
-        nodes: Array.from({ length: 9 }, (_, n) => ({
-          id: `0x0${n}`,
-          name: n ? `Extension socket number ${n}` : 'Coordinator',
-          type: n ? 'Router' : 'Coordinator',
-        })),
-        links: Array.from({ length: 8 }, (_, n) => ({
-          source: `0x0${n + 1}`,
-          target: `0x0${n}`,
-          lqi: 160,
-          relationship: 2,
-        })),
-      }),
+  'deep levels': { run: ({ card }: Context) => deepLevels(card) },
+  'deep levels, faded': {
+    run: async ({ page, card }: Context) => {
+      await deepLevels(card);
+      await card.locator('button.main').nth(1).click();
+      await page.keyboard.press('Escape');
+    },
   },
   'long names': {
     run: async ({ page, card }: Context) => {
