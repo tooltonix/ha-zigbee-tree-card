@@ -10,7 +10,8 @@ const SHAPES: Record<string, string> = {
   'mdi:chevron-right': 'M8 5l8 7-8 7z',
   'mdi:alert': 'M12 3l10 18H2z',
   'mdi:alert-outline': 'M12 2L1 21h22zm0 4l7.5 13h-15zm-1 4h2v4h-2zm0 5h2v2h-2z',
-  'mdi:filter-variant': 'M3 6h18v2H3zm3 5h12v2H6zm4 5h4v2h-4z',
+  'mdi:filter-outline':
+    'M3 3h18v2.4L15 12.6V21l-6-3v-5.4L3 5.4zM5.8 5l5.2 6.6v5.2l2 1v-6.2L18.2 5z',
   'mdi:chevron-up': 'M5 16l7-8 7 8z',
   'mdi:checkbox-blank-outline': 'M3 3v18h18V3zm2 2h14v14H5z',
   'mdi:checkbox-marked': 'M3 3v18h18V3zm7 14l-5-5 1.4-1.4 3.6 3.6 7.6-7.6L19 8z',

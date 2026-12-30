@@ -61,7 +61,7 @@
   "humidity": "Luftfeuchte",
   "area": "Raum",
   "model": "Modell",
-  "parent": "Verbunden über",
+  "way": "Weg zum Koordinator",
   "hops": "Sprünge zum Koordinator",
   "last_battery": "zuletzt {percent}, {time}",
   "close": "Schließen",

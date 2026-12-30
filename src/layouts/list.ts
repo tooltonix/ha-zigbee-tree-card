@@ -27,8 +27,11 @@ export interface ListContext {
   open(id: string): void;
 }
 
-/** Below this level the indent stops, so that names stay readable on a phone. A number replaces it. */
-const DEEP = 4;
+/**
+ * Below this level the indent stops, so that names stay readable on a phone. Screen readers hear the
+ * level, and the details show the whole way.
+ */
+export const DEEP = 4;
 
 function batteryIcon(level: number | null): string {
   if (level === null) return 'mdi:battery-unknown';
@@ -52,7 +55,7 @@ const KIND_ICONS: Record<DeviceKind, string> = {
   thermometer: 'mdi:thermometer',
 };
 
-function deviceIcon(node: MeshNode, data: DeviceData | undefined): string {
+export function deviceIcon(node: MeshNode, data: DeviceData | undefined): string {
   if (node.type === 'coordinator') return 'mdi:usb-flash-drive';
   if (data?.kind) return KIND_ICONS[data.kind];
   return node.type === 'router' ? 'mdi:router-wireless' : batteryIcon(data?.battery ?? null);
@@ -83,9 +86,7 @@ function row(
   const place = ctx.path === null ? '' : ctx.path.has(node.id) ? 'path' : match ? '' : 'faded';
 
   const content = html`
-    <span class="icon"><ha-icon .icon=${deviceIcon(node, data)} aria-hidden="true"></ha-icon>${
-      level === null ? nothing : html`<span class="level" aria-hidden="true">${level}</span>`
-    }</span>
+    <span class="icon"><ha-icon .icon=${deviceIcon(node, data)} aria-hidden="true"></ha-icon></span>
     <span class="text">
       <span class="name">
         ${
@@ -351,7 +352,6 @@ export const listStyles = css`
     text-align: left;
   }
   .icon {
-    position: relative;
     flex: 0 0 32px;
     height: 32px;
     margin-top: 8px;
@@ -361,22 +361,6 @@ export const listStyles = css`
     justify-content: center;
     background: color-mix(in srgb, var(--primary-color, #03a9f4) 16%, transparent);
     --mdc-icon-size: 18px;
-  }
-  .level {
-    position: absolute;
-    right: -4px;
-    bottom: -4px;
-    min-width: 16px;
-    box-sizing: border-box;
-    padding: 0 3px;
-    border-radius: 8px;
-    font-size: 11px;
-    line-height: 1.45;
-    text-align: center;
-    color: var(--primary-text-color, #212121);
-    background-color: Canvas;
-    background-image: var(--ztc-surface);
-    border: 1px solid var(--divider-color, #c7c7c7);
   }
   .text {
     padding: 6px 0;
@@ -436,13 +420,8 @@ export const listStyles = css`
   .dim .label {
     color: var(--secondary-text-color, #5f6368);
   }
-  /* Not the whole circle, because the number of the level has to stay readable. */
   .faded .icon,
   .dim .icon {
-    background: color-mix(in srgb, var(--primary-color, #03a9f4) 10%, transparent);
-  }
-  .faded .icon ha-icon,
-  .dim .icon ha-icon {
     opacity: 0.6;
   }
   .link {

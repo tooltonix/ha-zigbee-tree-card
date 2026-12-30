@@ -34,7 +34,7 @@ Version 1.0 covers everything the most complete existing card offers and adds wh
 
 | ID | Requirement |
 |---|---|
-| LAY-1 | **List** (default): an indented list with one row per device. Names use up to two lines. After four hops the indent stops and a number shows the level. |
+| LAY-1 | **List** (default): an indented list with one row per device. Names use up to two lines. After four hops the indent stops. The details then show how deep a device is (DET-1), and screen readers hear the level in its row. |
 | LAY-2 | **Planned.** **Tree**: coordinator on the left, routers and their devices to the right. |
 | LAY-3 | **Planned.** **Radial**: coordinator in the centre, one ring per hop. |
 | LAY-4 | **Planned.** The header switches layouts. The choice is remembered per browser; `view` sets the first one. If browser storage is unavailable, the card still works. |
@@ -90,7 +90,7 @@ Version 1.0 covers everything the most complete existing card offers and adds wh
 
 | ID | Requirement |
 |---|---|
-| DET-1 | Details show temperature and humidity if the device measures them, model, area, hops, link quality, battery, last seen and parent, with buttons for the device page, more-info and collapsing the branch. On phones they open as a bottom sheet. |
+| DET-1 | Details show temperature and humidity if the device measures them, model, area, hops, link quality, battery, last seen and the way to the coordinator, with buttons for the device page, more-info and collapsing the branch. The way is a small tree with one stop per line, from the coordinator at the top down to the device. After four steps the indent stops. It is the way of the list, so it is estimated where the list is. On phones they open as a bottom sheet. |
 | DET-2 | **Planned.** Battery type (for example `2× AA`) comes from Battery Notes entities if that integration is installed. Downloading its public library instead is possible but off by default (SAFE-3). |
 | DET-3 | The details of an unavailable device show its last known battery level with its age, taken from Home Assistant's history (ten days by default). |
 
@@ -193,7 +193,7 @@ Every theme for Home Assistant sets the same variables. The card supports themes
 |---|---|---|
 | THEME-1 | done | Every colour comes from a theme variable or is mixed from them. Fixed colours are only fallbacks and the shade behind dialogs. |
 | THEME-2 | done | If the colours of a theme have enough contrast to each other, so have those of the card: 4.5:1 for text, 3:1 for graphics. Checked in the default light and dark theme, in a theme with its own colours and in one with translucent cards. |
-| THEME-3 | done | With translucent cards, as in "glass" themes, nothing shines through panels, dialogs, the selection bar, badges and level numbers. The card itself stays translucent, as the theme intends. This also holds if the page colour is transparent. |
+| THEME-3 | done | With translucent cards, as in "glass" themes, nothing shines through panels, dialogs, the selection bar and badges. The card itself stays translucent, as the theme intends. This also holds if the page colour is transparent. |
 | THEME-4 | done | Panels and dialogs use `--ha-dialog-surface-background` if the theme sets it, otherwise the card colour, like the dialogs of Home Assistant. |
 | THEME-5 | done | All text uses the font of the theme. Text sizes, and the round corners of buttons, panels and dialogs, are fixed on purpose: they belong to the layout that A11Y-13 to A11Y-15 check. |
 

@@ -123,5 +123,5 @@ Tasks that were played through: find out why a sensor is unavailable, find a dev
 - **Visual editor, 1.4.3:** in the default dark theme, the labels inside the text fields of Home Assistant have a contrast of 4.34:1 instead of 4.5:1. The fields and their colours belong to Home Assistant. axe checks the editor in the light theme only, so that nothing has to be ignored.
 - **Themes, 1.4.3 and 1.4.11:** the card uses the colours of the theme. If they are too weak against each other, so is the card. With translucent cards, the contrast of the list also depends on the wallpaper behind the card.
 - **Truncated names:** a long name ends with "…" after two lines. The details show it in full.
-- **Decoration below 3:1:** the vertical guide lines and the unlit bars. The indent, the level for screen readers and the number say the same.
+- **Decoration below 3:1:** the vertical guide lines and the unlit bars. The indent and the level for screen readers say the same. Below the fourth level, where the indent stops, the way in the details shows it.
 - **Close button:** it is at the top right of panels and dialogs. Home Assistant puts it at the top left.

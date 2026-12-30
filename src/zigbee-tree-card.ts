@@ -19,7 +19,7 @@ import {
 } from './ha/device-data';
 import type { HomeAssistant, RegistryEntry, Unsubscribe } from './ha/types';
 import { type Localizer, localizer } from './i18n';
-import { listStyles, renderList } from './layouts/list';
+import { deviceIcon, listStyles, renderList } from './layouts/list';
 import { buildTree } from './model/build-tree';
 import { type Diagnosis, diagnose } from './model/diagnosis';
 import {
@@ -780,7 +780,7 @@ export class ZigbeeTreeCard extends LitElement {
     if (!this.detailsOpen || !node) return nothing;
     const data = this.data.get(node.id);
     const entry = findEntry(tree, node.id);
-    const parentId = pathTo(tree, node.id).at(-1);
+    const way = entry ? [...pathTo(tree, node.id), node.id] : [];
     const info = this.hass && readDeviceInfo(this.hass.devices, this.hass.areas).get(node.id);
     const entity = data?.mainEntity;
     return renderDetails({
@@ -795,7 +795,10 @@ export class ZigbeeTreeCard extends LitElement {
       info,
       temperature: data?.temperature ?? null,
       humidity: data?.humidity ?? null,
-      parent: map?.nodes.find(({ id }) => id === parentId)?.name ?? null,
+      way: way.flatMap((id) => {
+        const stop = map?.nodes.find((other) => other.id === id);
+        return stop ? [{ name: stop.name, icon: deviceIcon(stop, this.data.get(id)) }] : [];
+      }),
       causes: this.problems.flatMap(({ findings, covered }) =>
         [...findings, ...covered]
           .filter(({ device }) => device.node.id === node.id)
@@ -903,7 +906,8 @@ export class ZigbeeTreeCard extends LitElement {
         empty
           ? nothing
           : this.tool('filters', {
-              icon: 'mdi:filter-variant',
+              // A funnel, as in the WiFi Tree Card. The lines of filter-variant look like sorting.
+              icon: 'mdi:filter-outline',
               label: t('search_filter'),
               run: () => this.openPanel('filters'),
               count: filters,
