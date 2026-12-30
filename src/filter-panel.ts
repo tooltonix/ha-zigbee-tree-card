@@ -184,7 +184,10 @@ export const filterStyles = css`
     color: var(--ztc-accent);
   }
   .filter[aria-disabled='true'] {
-    opacity: 0.5;
     cursor: default;
+  }
+  /* Not the button itself: its focus outline has to stay visible. */
+  .filter[aria-disabled='true'] > * {
+    opacity: 0.5;
   }
 `;

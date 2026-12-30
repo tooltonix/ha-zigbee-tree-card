@@ -683,6 +683,8 @@ export class ZigbeeTreeCard extends LitElement {
   }
 
   private closeDetails(): void {
+    // The close event comes late. By then, the details may be open again.
+    if (this.detailsDialog?.open) return;
     this.detailsOpen = false;
     this.changed();
   }
