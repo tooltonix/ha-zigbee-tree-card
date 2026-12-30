@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.3](https://github.com/tooltonix/ha-zigbee-tree-card/compare/v0.5.2...v0.5.3) (2026-12-30)
+
+
+### Bug Fixes
+
+* keep the focus outline of unavailable filters visible and reopened details open ([#39](https://github.com/tooltonix/ha-zigbee-tree-card/issues/39)) ([6aca122](https://github.com/tooltonix/ha-zigbee-tree-card/commit/6aca122e6886468935a96dbc0520e3bda7380f90))
+
 ## [0.5.2](https://github.com/tooltonix/ha-zigbee-tree-card/compare/v0.5.1...v0.5.2) (2026-12-30)
 
 
