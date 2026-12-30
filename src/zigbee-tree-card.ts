@@ -1,5 +1,11 @@
 import { css, html, LitElement, nothing, type PropertyValues } from 'lit';
-import { type CardConfig, DEFAULT_SCAN_BUTTON, DEFAULT_SENSOR, parseConfig } from './config';
+import {
+  type CardConfig,
+  DEFAULT_SCAN_BUTTON,
+  DEFAULT_SENSOR,
+  pageLanguage,
+  parseConfig,
+} from './config';
 import { detailsStyles, renderDetails } from './details';
 import { configForm } from './editor';
 import { filterStyles, renderFilters } from './filter-panel';
@@ -38,13 +44,15 @@ import {
 import type { MeshTree, NetworkMap } from './model/types';
 import { type PanelContext, type PanelName, panelStyles } from './panel';
 import { explain, problemStyles, renderProblems } from './problem-panel';
-import { Scan } from './scan';
+import { Scan, type ScanStatus } from './scan';
 import { LiveSource, loadCachedMap, requestScan } from './sources/z2m-live';
 import { parseMapSensor } from './sources/zigbee2mqtt';
 
 type Mode = 'sensor' | 'live' | 'none';
 
 const OLD_MAP = 7 * 24 * 3_600_000;
+/** Its height in px. It stays on top of the scrolling page. */
+const DASHBOARD_HEADER = 56;
 
 export class ZigbeeTreeCard extends LitElement {
   static override properties = { hass: { attribute: false }, revision: { state: true } };
@@ -72,6 +80,12 @@ export class ZigbeeTreeCard extends LitElement {
   /** Expand the branches of all visible devices with the next update. */
   private reveal = false;
   private jump: ReturnType<typeof setTimeout> | undefined;
+  /** What a screen reader hears. Only actions and scans set it, never live values. */
+  private announcement = '';
+  /** The state of the scan that was announced last. */
+  private heard: ScanStatus = 'idle';
+  private silence: ReturnType<typeof setTimeout> | undefined;
+  private typing: ReturnType<typeof setTimeout> | undefined;
   /** Derived from the map, the live values, the filters and the search. */
   private devices: Device[] = [];
   private problems: Diagnosis[] = [];
@@ -96,6 +110,8 @@ export class ZigbeeTreeCard extends LitElement {
 
   private clock: ReturnType<typeof setInterval> | undefined;
   private focused: string | null = null;
+  /** Where the focus goes if its control disappears with the next update, best first. */
+  private refuge: string[] = [];
   /** A click only counts as next to the panel if it also began there. */
   private pressedBeside = false;
 
@@ -109,6 +125,8 @@ export class ZigbeeTreeCard extends LitElement {
     if (next.base_topic !== this.config.base_topic) this.stopLive();
     this.config = next;
     this.sensorState = undefined;
+    // Otherwise a card with a wrong sensor would keep the map of the one before.
+    this.sensorMap = null;
     this.changed();
   }
 
@@ -125,7 +143,7 @@ export class ZigbeeTreeCard extends LitElement {
   }
 
   static getConfigForm() {
-    return configForm(document.documentElement.lang || 'en');
+    return configForm(pageLanguage());
   }
 
   override connectedCallback(): void {
@@ -143,8 +161,12 @@ export class ZigbeeTreeCard extends LitElement {
     this.openedPanel?.close();
     clearTimeout(this.reload);
     clearTimeout(this.jump);
+    clearTimeout(this.typing);
+    clearTimeout(this.silence);
+    this.announcement = '';
     this.stopLive();
     this.scan.reset();
+    this.heard = 'idle';
     void this.registryEvents?.then((unsubscribe) => unsubscribe?.());
     this.registryEvents = undefined;
     this.registryRequested = false;
@@ -248,7 +270,7 @@ export class ZigbeeTreeCard extends LitElement {
     source.start().catch(() => {
       if (this.live !== source) return;
       this.liveError = true;
-      this.changed();
+      this.say(this.i18n.t('live_error'));
     });
   }
 
@@ -264,7 +286,7 @@ export class ZigbeeTreeCard extends LitElement {
   protected override willUpdate(): void {
     const hass = this.hass;
     if (!hass || !this.isConnected) return;
-    this.focused = this.shadowRoot?.activeElement?.getAttribute('data-focus') ?? null;
+    this.rememberFocus();
     // Changes during an interruption are not reported, and a request can fail because of it.
     if (hass.connected === false) this.registryRequested = false;
     else if (!this.registryRequested) this.loadRegistry();
@@ -280,7 +302,11 @@ export class ZigbeeTreeCard extends LitElement {
     this.map = mode === 'sensor' ? this.readSensor() : this.liveMap;
 
     const known = this.map?.nodes.some(({ id }) => id === this.selected);
-    if (!known) this.detailsOpen = false;
+    if (!known) {
+      // Closing returns the focus to the row, which is gone too.
+      if (this.detailsOpen) this.rememberFocus(`m:${this.selected}`);
+      this.detailsOpen = false;
+    }
     // Without a map the selection waits: the sensor may only be unavailable for a moment.
     if (this.map && !known) this.selected = null;
 
@@ -300,6 +326,17 @@ export class ZigbeeTreeCard extends LitElement {
 
     if (hass.connected === false) this.scan.disconnected();
     this.scan.observe(this.map?.scannedAt ?? null);
+    this.sayScan();
+  }
+
+  /** Here and not in the visible message, which nobody hears behind an open dialog. */
+  private sayScan(): void {
+    const { status } = this.scan;
+    if (status === this.heard) return;
+    this.heard = status;
+    const { t, number } = this.i18n;
+    if (status === 'idle') this.say(t('new_map', { count: number(this.devices.length) }));
+    else this.say(t(status === 'scanning' ? 'scanning' : `scan_${status}`));
   }
 
   protected override updated(): void {
@@ -308,12 +345,49 @@ export class ZigbeeTreeCard extends LitElement {
       if (this.detailsOpen) dialog.showModal();
       else dialog.close();
     }
-    if (!this.focused || this.shadowRoot?.activeElement) return;
-    // Reordering a list can drop the focus.
-    const target = [...(this.shadowRoot?.querySelectorAll<HTMLElement>('[data-focus]') ?? [])].find(
-      (element) => element.dataset.focus === this.focused,
-    );
-    target?.focus({ preventScroll: true });
+    this.restoreFocus();
+  }
+
+  private get stops(): HTMLElement[] {
+    return [...(this.shadowRoot?.querySelectorAll<HTMLElement>('[data-focus]') ?? [])];
+  }
+
+  private rememberFocus(
+    key = (this.shadowRoot?.activeElement as HTMLElement | null)?.dataset.focus,
+  ): void {
+    const keys = this.stops.map(({ dataset }) => dataset.focus as string);
+    const at = key === undefined ? -1 : keys.indexOf(key);
+    this.focused = keys[at] ?? null;
+    // The neighbours, first the ones before.
+    const near = at < 0 ? [] : [...keys.slice(0, at).reverse(), ...keys.slice(at + 1)];
+    this.refuge = this.focused ? [...this.refuge, ...near] : [];
+  }
+
+  /** Reordering a list can drop the focus, and its control can disappear. */
+  private restoreFocus(): void {
+    const { focused, refuge } = this;
+    this.refuge = [];
+    if (!focused || this.shadowRoot?.activeElement) return;
+    const stops = new Map(this.stops.map((element) => [element.dataset.focus, element]));
+    for (const key of [focused, ...refuge]) {
+      const target = stops.get(key);
+      target?.focus({ preventScroll: key === focused });
+      // Controls behind an open dialog do not take the focus.
+      if (target && this.shadowRoot?.activeElement === target) return;
+    }
+  }
+
+  /**
+   * The browser scrolls a control into the window if it is outside, but it does not notice the bar
+   * at the bottom of the card and the header of the dashboard.
+   */
+  private onFocus(event: Event): void {
+    const target = event.target as HTMLElement;
+    if (!target.matches(':is(.main, .chevron, .tool button):focus-visible')) return;
+    const { top, bottom } = target.getBoundingClientRect();
+    const bar = this.shadowRoot?.querySelector('.selection')?.getBoundingClientRect();
+    const covered = bar !== undefined && bottom > bar.top && top < bar.bottom;
+    if (covered || top < DASHBOARD_HEADER) target.scrollIntoView({ block: 'center' });
   }
 
   private canScan(): boolean {
@@ -433,10 +507,27 @@ export class ZigbeeTreeCard extends LitElement {
     );
   }
 
+  private say(text: string): void {
+    clearTimeout(this.silence);
+    // The same text twice is no change, so nobody would hear it. A space at the end makes it one.
+    this.announcement = text === this.announcement ? `${text}\u00a0` : text;
+    // Later it would only be in the way of somebody who reads line by line.
+    this.silence = setTimeout(() => {
+      this.announcement = '';
+      this.changed();
+    }, 5000);
+    this.changed();
+  }
+
+  private sayResult(): void {
+    this.derive();
+    this.say(this.resultText);
+  }
+
   private filterChanged(): void {
     this.selected = null;
     this.reveal = true;
-    this.changed();
+    this.sayResult();
   }
 
   private toggleProblem(kind: ProblemKind): void {
@@ -499,13 +590,20 @@ export class ZigbeeTreeCard extends LitElement {
     this.derive();
     // The page must not jump with every letter.
     this.showMatch(this.found[0], 400);
+    clearTimeout(this.typing);
+    this.typing = setTimeout(() => this.sayResult(), 400);
   }
 
   private nextMatch(): void {
     const matches = this.found;
     if (matches.length === 0) return;
     const current = this.selected === null ? -1 : matches.indexOf(this.selected);
-    this.showMatch(matches[(current + 1) % matches.length], 0);
+    const next = (current + 1) % matches.length;
+    const id = matches[next];
+    this.showMatch(id, 0);
+    const { t, number } = this.i18n;
+    const name = this.devices.find(({ node }) => node.id === id)?.node.name ?? '';
+    this.say(t('position', { name, count: number(next + 1), total: number(matches.length) }));
   }
 
   private openPanel(name: PanelName): void {
@@ -597,13 +695,27 @@ export class ZigbeeTreeCard extends LitElement {
     next();
   }
 
+  /** The user wants everything back. */
+  private reset(): void {
+    this.clear();
+    this.sayResult();
+  }
+
   private clear(): void {
     clearTimeout(this.jump);
+    clearTimeout(this.typing);
     this.selected = null;
     this.query = '';
     this.resetFilters();
     this.openProblem = null;
     this.changed();
+  }
+
+  /** From the bar at the bottom, which is gone afterwards. */
+  private clearFromBar(): void {
+    const origin = this.openProblem ? 'open-problems' : 'open-filters';
+    this.refuge = this.selected ? [`m:${this.selected}`, origin] : [origin];
+    this.reset();
   }
 
   private openDevicePage(deviceId: string): void {
@@ -612,10 +724,12 @@ export class ZigbeeTreeCard extends LitElement {
   }
 
   private onKey(event: KeyboardEvent): void {
-    if (event.key !== 'Escape' || this.detailsOpen || !this.active) return;
+    // `detailsOpen` follows only after the dialog has closed.
+    if (event.key !== 'Escape' || this.detailsDialog?.open || !this.active) return;
     event.preventDefault();
     event.stopPropagation();
-    this.clear();
+    if ((event.target as Element).closest('.selection')) this.clearFromBar();
+    else this.reset();
   }
 
   private openEntity(entityId: string): void {
@@ -641,6 +755,13 @@ export class ZigbeeTreeCard extends LitElement {
     const entity = this.config.entity;
     if (entity && !this.hass?.states[entity]) {
       return html`<div class="empty"><p>${t('no_entity', { entity })}</p></div>`;
+    }
+    if (this.scan.status === 'scanning') {
+      return html`<div class="empty"><p>${t('first_scan')}</p></div>`;
+    }
+    const sensor = this.sensorId;
+    if (sensor && this.hass?.states[sensor]?.state === 'unavailable') {
+      return html`<div class="empty"><p>${t('not_ready', { entity: sensor })}</p></div>`;
     }
     return html`<div class="empty">
       <p><strong>${t('no_map')}</strong></p>
@@ -693,14 +814,13 @@ export class ZigbeeTreeCard extends LitElement {
     return (this.filtered ?? this.devices).length;
   }
 
-  private activeText(selected: string | undefined): string {
+  private get resultText(): string {
+    return this.left === 0 && this.query.trim() ? this.i18n.t('no_match') : this.countText;
+  }
+
+  private get countText(): string {
     const { t, number } = this.i18n;
-    if (selected !== undefined) return t('path_of', { name: selected });
-    if (this.left === 0 && this.query.trim()) return t('no_match');
-    return t('filtered', {
-      count: number(this.left),
-      total: number(this.devices.length),
-    });
+    return t('filtered', { count: number(this.left), total: number(this.devices.length) });
   }
 
   private tool(
@@ -808,18 +928,24 @@ export class ZigbeeTreeCard extends LitElement {
       </button>`;
   }
 
+  private onPress(event: Event): void {
+    this.pressedBeside = event.target === event.currentTarget;
+  }
+
+  /** A click on the backdrop hits the dialog itself. */
+  private isBeside(event: Event): boolean {
+    return this.pressedBeside && event.target === event.currentTarget;
+  }
+
   private panel(name: PanelName, content: unknown) {
     return html`<dialog
       class="panel ${name}"
       data-name=${name}
       aria-labelledby="${name}-title"
       @keydown=${(event: KeyboardEvent) => this.onPanelKey(event)}
-      @pointerdown=${(event: Event) => {
-        this.pressedBeside = event.target === event.currentTarget;
-      }}
+      @pointerdown=${(event: Event) => this.onPress(event)}
       @click=${(event: Event) => {
-        // A click on the backdrop hits the dialog itself.
-        if (this.pressedBeside && event.target === event.currentTarget) this.closePanel();
+        if (this.isBeside(event)) this.closePanel();
       }}
     >
       ${content}
@@ -830,8 +956,9 @@ export class ZigbeeTreeCard extends LitElement {
     const shared: PanelContext = {
       i18n: this.i18n,
       left: this.left,
-      total: this.devices.length,
-      clear: () => this.clear(),
+      result: this.countText,
+      announcement: this.announcement,
+      clear: () => this.reset(),
       close: () => this.closePanel(),
       show: () => void this.showResult(),
     };
@@ -885,7 +1012,12 @@ export class ZigbeeTreeCard extends LitElement {
     const selected = map?.nodes.find(({ id }) => id === this.selected);
     const empty = !map || map.nodes.length === 0;
 
-    return html`<ha-card @keydown=${(event: KeyboardEvent) => this.onKey(event)}>
+    return html`<ha-card
+      lang=${i18n.language}
+      dir="ltr"
+      @keydown=${(event: KeyboardEvent) => this.onKey(event)}
+      @focusin=${(event: Event) => this.onFocus(event)}
+    >
       <header>
         <div class="heading">
           <h2>${this.config.title ?? t('title')}</h2>
@@ -899,7 +1031,8 @@ export class ZigbeeTreeCard extends LitElement {
         </div>
         ${this.tools(empty)}
       </header>
-      <div role="status">
+      <div class="sr" role="status">${this.announcement}</div>
+      <div>
         ${
           status === 'timeout' || status === 'error' || status === 'disconnected'
             ? this.message('warn', t(`scan_${status}`))
@@ -909,7 +1042,7 @@ export class ZigbeeTreeCard extends LitElement {
       </div>
       ${
         scannedAt !== null && now - scannedAt > OLD_MAP
-          ? this.message('warn', t('old_map'))
+          ? this.message('warn', t(this.canScan() ? 'old_map' : 'old_map_wait'))
           : nothing
       }
       ${
@@ -942,9 +1075,11 @@ export class ZigbeeTreeCard extends LitElement {
             ${
               this.active
                 ? html`<div class="selection">
-                    <span>${this.activeText(selected?.name)}</span>
+                    <span>${
+                      selected ? t('path_of', { name: selected.name }) : this.resultText
+                    }</span>
                     ${this.found.length > 1 ? this.nextButton() : nothing}
-                    <button type="button" data-focus="clear" @click=${() => this.clear()}>
+                    <button type="button" data-focus="clear" @click=${() => this.clearFromBar()}>
                       ${t('clear')}
                     </button>
                   </div>`
@@ -955,11 +1090,12 @@ export class ZigbeeTreeCard extends LitElement {
               class="details"
               aria-labelledby="details-title"
               @close=${() => this.closeDetails()}
-              @click=${(event: MouseEvent) => {
-                // A click on the backdrop hits the dialog itself.
-                if (event.target === event.currentTarget) this.leaveDetails(() => {});
+              @pointerdown=${(event: Event) => this.onPress(event)}
+              @click=${(event: Event) => {
+                if (this.isBeside(event)) this.leaveDetails(() => {});
               }}
-            >${this.details(tree, now)}</dialog>`
+            ><div class="sr" role="status">${this.announcement}</div>
+              ${this.details(tree, now)}</dialog>`
       }
     </ha-card>`;
   }
@@ -973,6 +1109,19 @@ export class ZigbeeTreeCard extends LitElement {
     css`
       :host {
         display: block;
+        /* The colours of the theme alone are too weak for thin shapes, in particular orange on
+           white. A part of the text colour makes them darker in light themes and lighter in dark
+           ones. */
+        --ztc-accent: color-mix(
+          in srgb,
+          var(--primary-color, #03a9f4) 75%,
+          var(--primary-text-color, #212121)
+        );
+        --ztc-warning: color-mix(
+          in srgb,
+          var(--warning-color, #ffa600) 70%,
+          var(--primary-text-color, #212121)
+        );
       }
       ha-card {
         display: block;
@@ -995,7 +1144,7 @@ export class ZigbeeTreeCard extends LitElement {
         margin: 0;
         font-size: 20px;
         font-weight: 500;
-        line-height: 28px;
+        line-height: 1.4;
       }
       .time {
         font-size: 12px;
@@ -1020,11 +1169,15 @@ export class ZigbeeTreeCard extends LitElement {
       .tool .open-problems {
         background: color-mix(in srgb, var(--warning-color, #ffa600) 24%, transparent);
       }
+      /* Outside, because the ring of an active button is inside. */
+      .tool button:focus-visible {
+        outline-offset: 2px;
+      }
       .tool .on {
-        box-shadow: inset 0 0 0 2px var(--primary-color, #03a9f4);
+        box-shadow: inset 0 0 0 2px var(--ztc-accent);
       }
       .tool .open-problems.on {
-        box-shadow: inset 0 0 0 2px var(--warning-color, #ffa600);
+        box-shadow: inset 0 0 0 2px var(--ztc-warning);
       }
       .badge {
         position: absolute;
@@ -1036,7 +1189,7 @@ export class ZigbeeTreeCard extends LitElement {
         align-items: center;
         justify-content: center;
         min-width: 20px;
-        height: 20px;
+        min-height: 20px;
         padding: 0 5px;
         border-radius: 10px;
         font-size: 12px;
@@ -1067,19 +1220,20 @@ export class ZigbeeTreeCard extends LitElement {
         gap: 8px;
         margin: 8px;
         font-size: 13px;
-        line-height: 18px;
+        line-height: 1.385;
         --mdc-icon-size: 18px;
       }
       .message ha-icon {
         flex: none;
       }
       .warn ha-icon {
-        color: var(--warning-color, #ffa600);
+        color: var(--ztc-warning);
       }
       .selection {
         position: sticky;
         bottom: 8px;
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         gap: 8px;
         margin: 8px;
@@ -1088,11 +1242,13 @@ export class ZigbeeTreeCard extends LitElement {
         border: 1px solid var(--divider-color, #c7c7c7);
         background: var(--card-background-color, #fff);
         font-size: 13px;
-        line-height: 18px;
+        line-height: 1.385;
       }
       .selection span {
-        flex: 1;
+        /* The buttons move to a second line before the text gets narrower than this. */
+        flex: 1 1 9em;
         min-width: 0;
+        padding: 4px 0;
         overflow-wrap: anywhere;
       }
       .selection button {
@@ -1103,6 +1259,24 @@ export class ZigbeeTreeCard extends LitElement {
       }
       .empty {
         padding: 8px;
+        /* For long entity IDs. */
+        overflow-wrap: anywhere;
+      }
+      /* A phone held sideways or 400 % zoom: the bar would cover too much of the list. */
+      @media (max-height: 400px) {
+        .selection {
+          position: static;
+        }
+      }
+      /* Backgrounds and shadows are gone, so borders and outlines take over. */
+      @media (forced-colors: active) {
+        .tool button,
+        .badge {
+          border: 1px solid ButtonBorder;
+        }
+        .tool .on {
+          border: 3px solid Highlight;
+        }
       }
     `,
   ];
@@ -1115,6 +1289,9 @@ if (!customElements.get('zigbee-tree-card')) {
   registry.customCards.push({
     type: 'zigbee-tree-card',
     name: 'Zigbee Tree Card',
-    description: 'Your Zigbee mesh as a readable tree.',
+    // Read when the picker opens. The page has its language by then.
+    get description() {
+      return localizer(pageLanguage()).t('card_description');
+    },
   });
 }

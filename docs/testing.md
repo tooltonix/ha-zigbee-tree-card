@@ -20,8 +20,7 @@ Strict test-first applies to logic and behaviour. Pure styling is covered by a f
 | Component | Vitest browser mode | Layouts, zoom and pan, details, rows, collapsing, scan states, keyboard, more-info event, escaping | Every push |
 | End-to-end | Playwright | Full path with a real Home Assistant | Every pull request |
 | Visual | Playwright screenshots | Phone and desktop, light and dark | Every pull request |
-
-| Accessibility | Playwright with axe on the demo page | Every state of the card in both themes and languages: axe, keyboard, accessibility tree, reflow, text size, contrast, forced colours | Every pull request (**open**, comes with the audit) |
+| Accessibility | Playwright with axe on the demo page | Every state of the card in both themes and languages: axe, keyboard, accessibility tree, reflow, text size, contrast, forced colours | Every pull request (`npm run build:demo`, then `npm run test:a11y`) |
 
 Most tests belong in the first two rows. End-to-end tests are slow, so they cover a few complete journeys only.
 
@@ -38,7 +37,9 @@ axe finds only part of the problems. Each requirement (A11Y-*, USE-*) therefore 
 | Accessibility tree as a fixed snapshot | Accessibility | A11Y-18, A11Y-19 |
 | 320 px, 320 × 256 px, 200 % text, text spacing | Accessibility | A11Y-13 to A11Y-15 |
 | Forced colours, reduced motion | Accessibility | A11Y-3, A11Y-21 |
-| axe, keyboard and the visual editor in a real Home Assistant | End-to-end | A11Y-1, A11Y-2, A11Y-7 |
+| Messages, tooltips, layout jumps, reset | Accessibility | USE-3 to USE-6, USE-8, USE-9 |
+| Every colour comes from the theme. Every finished requirement has a test with its ID in the title | Unit | USE-1, all |
+| axe, keyboard and the visual editor in a real Home Assistant | End-to-end | A11Y-1, A11Y-2, A11Y-20, A11Y-22 |
 | Working through typical tasks in a browser, and looking at screenshots of the changed states | By hand, by the author of the change | USE-*, A11Y-12, A11Y-13, A11Y-21 |
 
 **When it is required**
@@ -48,6 +49,10 @@ axe finds only part of the problems. Each requirement (A11Y-*, USE-*) therefore 
 - Before a release with changes to the interface: update the date and the results in [accessibility.md](accessibility.md).
 
 **What the checks must not depend on:** the check by hand is done by whoever makes the change, a person or an AI agent, in a normal browser. No step needs a second person, a real phone or a real screen reader. What can only be checked that way is listed as "not verifiable" in accessibility.md. It is never assumed to work.
+
+**Files:** `a11y/states.ts` brings the demo page into every state. A new state goes there, and the checks with axe, for contrast and for text that is cut off or overlaps include it. The checks of focus and accessibility tree name their states. `a11y/trees/` holds the accessibility trees. After an intended change, run `npm run test:a11y -- --update-snapshots` and read the difference like code.
+
+**No simulated screen reader:** Guidepup's virtual screen reader was considered (maintained, MIT licence). It interprets the page with its own rules, and its support for shadow DOM is only days old. The checks read the accessibility tree of the browser instead, which real screen readers use too, and record what live regions announce.
 
 A rule is never switched off and no exception is added to make a check pass. What cannot be fixed becomes a known gap with its reason.
 

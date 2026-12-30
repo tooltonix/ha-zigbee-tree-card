@@ -43,4 +43,9 @@ describe('configuration', () => {
   ])('SAFE-1 rejects %j', (input, message) => {
     expect(() => parseConfig(input)).toThrow(message);
   });
+
+  it('I18N-1 A11Y-22 explains errors in the language of the card', () => {
+    expect(() => parseConfig({ language: 'de', stale_after: 0 })).toThrow('größer als 0');
+    expect(() => parseConfig({ language: 'fr', stale_after: 0 })).toThrow('greater than 0');
+  });
 });

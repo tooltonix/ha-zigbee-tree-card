@@ -54,8 +54,8 @@ Each version is usable on its own. Version 1.0 covers the [reference card](compa
 ## Accessibility and usability
 
 - [x] Requirements in the specification, rules for contributions
-- [ ] Audit against every criterion of WCAG 2.2 A and AA, in all states of the card
-- [ ] Fix what the audit finds, with tests that run in CI
+- [x] Audit against every criterion of WCAG 2.2 A and AA, in all states of the card
+- [x] Fix what the audit finds, with tests that run in CI
 
 The next milestones have no version number yet, so that smaller releases fit in between.
 

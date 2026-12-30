@@ -19,7 +19,9 @@
     "test",
     "demo",
     "e2e",
+    "a11y",
     "playwright.config.ts",
+    "playwright.a11y.config.ts",
     "vite.config.ts",
     "vite.demo.config.ts",
     "vitest.config.ts"

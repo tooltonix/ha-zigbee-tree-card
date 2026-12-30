@@ -29,7 +29,7 @@ export function explain(i18n: Localizer, cause: Cause): string {
 }
 
 function affected(ctx: ProblemContext, findings: Finding[]): TemplateResult {
-  return html`<ul class="affected">
+  return html`<ul role="list" class="affected">
     ${findings.map(
       ({ device: { node }, causes }) => html`<li>
         <button type="button" data-focus="p:${node.id}" @click=${() => ctx.showDevice(node.id)}>
@@ -84,7 +84,7 @@ export const problemStyles = css`
     padding: 8px 12px;
     border-radius: 12px;
     font-size: 14px;
-    line-height: 20px;
+    line-height: 1.43;
     text-align: left;
     background: color-mix(in srgb, var(--warning-color, #ffa600) 16%, transparent);
   }
@@ -92,7 +92,7 @@ export const problemStyles = css`
     flex: 1;
   }
   .problem[aria-expanded='true'] {
-    box-shadow: inset 0 0 0 2px var(--warning-color, #ffa600);
+    box-shadow: inset 0 0 0 2px var(--ztc-warning);
   }
   .affected {
     margin-bottom: 8px;
@@ -110,10 +110,21 @@ export const problemStyles = css`
   .affected p {
     margin: 0 8px 8px;
     font-size: 13px;
-    line-height: 18px;
+    line-height: 1.385;
     color: var(--secondary-text-color, #5f6368);
   }
   .affected .label {
     flex: 1;
+  }
+  .problem:focus-visible {
+    outline-offset: 2px;
+  }
+  @media (forced-colors: active) {
+    .problem {
+      border: 1px solid ButtonBorder;
+    }
+    .problem[aria-expanded='true'] {
+      border-width: 3px;
+    }
   }
 `;

@@ -1,4 +1,4 @@
-import { css, html, type TemplateResult } from 'lit';
+import { css, html, nothing, type TemplateResult } from 'lit';
 import type { Localizer } from './i18n';
 import type { Choice, Filter } from './model/search';
 import { type PanelContext, renderPanel } from './panel';
@@ -61,13 +61,15 @@ function group(ctx: FilterContext, name: 'role' | 'link', filters: Filter[]): Te
     <div role="group" aria-labelledby="by-${name}">
       ${filters.map((filter) => {
         const on = ctx.filters.has(filter);
+        // Not `disabled`, because that would take the focus away from the filter just switched off.
+        const off = ctx.counts[filter] === 0 && !on;
         return html`<button
           type="button"
           class="filter"
           data-focus="f:${filter}"
           aria-pressed=${on ? 'true' : 'false'}
-          ?disabled=${ctx.counts[filter] === 0 && !on}
-          @click=${() => ctx.toggle(filter)}
+          aria-disabled=${off ? 'true' : nothing}
+          @click=${() => off || ctx.toggle(filter)}
         >
           <ha-icon
             .icon=${on ? 'mdi:checkbox-marked' : 'mdi:checkbox-blank-outline'}
@@ -82,20 +84,20 @@ function group(ctx: FilterContext, name: 'role' | 'link', filters: Filter[]): Te
 export function renderFilters(ctx: FilterContext): TemplateResult {
   const { i18n } = ctx;
   const { t } = i18n;
-  const label = t('search');
   return renderPanel(
     ctx,
     'filters',
     t('search_filter'),
     ctx.problemOpen ? t('replaces_problem') : null,
     html`<search>
+      <label for="search">${t('search_label')}</label>
       <input
+        id="search"
         type="search"
         data-focus="search"
         autocomplete="off"
         enterkeyhint="search"
-        aria-label=${label}
-        placeholder=${label}
+        placeholder=${t('search')}
         .value=${ctx.query}
         @input=${(event: InputEvent) => ctx.search((event.target as HTMLInputElement).value)}
         @keydown=${(event: KeyboardEvent) => {
@@ -114,12 +116,17 @@ export function renderFilters(ctx: FilterContext): TemplateResult {
 }
 
 export const filterStyles = css`
+  .panel label,
   .panel h3 {
+    display: block;
     margin: 16px 0 4px;
     font-size: 14px;
     font-weight: 500;
-    line-height: 20px;
+    line-height: 1.43;
     color: var(--secondary-text-color, #5f6368);
+  }
+  .panel label {
+    margin-top: 0;
   }
   input,
   select {
@@ -142,8 +149,8 @@ export const filterStyles = css`
   }
   input:focus-visible,
   select:focus-visible {
-    outline: 2px solid var(--primary-color, #03a9f4);
-    outline-offset: -2px;
+    outline: 2px solid var(--ztc-accent);
+    outline-offset: 2px;
   }
   .dropdown {
     position: relative;
@@ -161,8 +168,8 @@ export const filterStyles = css`
     pointer-events: none;
   }
   .dropdown.on select {
-    border-color: var(--primary-color, #03a9f4);
-    box-shadow: inset 0 0 0 1px var(--primary-color, #03a9f4);
+    border-color: var(--ztc-accent);
+    box-shadow: inset 0 0 0 1px var(--ztc-accent);
   }
   .filter {
     display: flex;
@@ -174,9 +181,9 @@ export const filterStyles = css`
     text-align: left;
   }
   .filter[aria-pressed='true'] ha-icon {
-    color: var(--primary-color, #03a9f4);
+    color: var(--ztc-accent);
   }
-  .filter:disabled {
+  .filter[aria-disabled='true'] {
     opacity: 0.5;
     cursor: default;
   }
