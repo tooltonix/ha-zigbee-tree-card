@@ -18,9 +18,17 @@ dialog "Shed door contact" [modal]
     definition
       text "Invented Sensor"
     term
-      text "Connected through"
+      text "Way to the coordinator"
     definition
-      text "Garden shed socket"
+      list
+        listitem [level=1]
+          text "Coordinator"
+        listitem [level=1]
+          text "Conservatory repeater"
+        listitem [level=1]
+          text "Garden shed socket"
+        listitem [level=1]
+          text "Shed door contact"
     term
       text "Hops"
     definition

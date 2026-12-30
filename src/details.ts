@@ -2,8 +2,14 @@ import { css, html, nothing, type TemplateResult } from 'lit';
 import type { LastBattery } from './ha/battery-history';
 import type { DeviceInfo, Reading } from './ha/device-data';
 import type { Localizer } from './i18n';
+import { DEEP } from './layouts/list';
 import type { Device } from './model/insights';
 import { linkLevel, type Thresholds } from './model/link-quality';
+
+export interface Stop {
+  name: string;
+  icon: string;
+}
 
 export interface DetailsContext {
   i18n: Localizer;
@@ -13,7 +19,8 @@ export interface DetailsContext {
   info: DeviceInfo | undefined;
   temperature: Reading | null;
   humidity: Reading | null;
-  parent: string | null;
+  /** From the coordinator down to the device. Empty without a route. */
+  way: Stop[];
   /** Likely causes of its problems, as finished sentences. */
   causes: string[];
   lastBattery: LastBattery | null;
@@ -36,8 +43,21 @@ function battery({ i18n, now, device, lastBattery }: DetailsContext): string | n
   });
 }
 
+/** One step further in with every stop, as in the list. */
+const renderWay = (way: Stop[]): TemplateResult =>
+  html`<ol class="way">
+    ${way.map(
+      ({ name, icon }, step) => html`<li
+        class=${step > DEEP ? 'straight' : nothing}
+        style="--step: ${Math.min(step, DEEP)}"
+      >
+        <ha-icon .icon=${icon} aria-hidden="true"></ha-icon><span>${name}</span>
+      </li>`,
+    )}
+  </ol>`;
+
 export function renderDetails(ctx: DetailsContext): TemplateResult {
-  const { i18n, device, info, parent, now } = ctx;
+  const { i18n, device, info, way, now } = ctx;
   const { node, entry, lqi, lastSeen } = device;
   const coordinator = node.type === 'coordinator';
   const level = i18n.t(`level_${linkLevel(lqi, ctx.thresholds)}`);
@@ -50,13 +70,13 @@ export function renderDetails(ctx: DetailsContext): TemplateResult {
     device.unavailable ? i18n.t('unavailable') : device.stale ? i18n.t('stale') : '',
     node.scanFailed ? i18n.t('no_answer') : node.incomplete ? i18n.t('incomplete') : '',
   ].filter(Boolean);
-  const facts: [string, string | null][] = [
+  const facts: [string, string | TemplateResult | null][] = [
     [i18n.t('status'), coordinator || status.length === 0 ? null : i18n.list(status)],
     [i18n.t('temperature'), reading(ctx.temperature)],
     [i18n.t('humidity'), reading(ctx.humidity)],
     [i18n.t('area'), info?.area ?? null],
     [i18n.t('model'), info?.model ?? null],
-    [i18n.t('parent'), coordinator ? null : (parent ?? i18n.t('unrouted'))],
+    [i18n.t('way'), coordinator ? null : way.length > 0 ? renderWay(way) : i18n.t('unrouted')],
     [i18n.t('hops'), coordinator || !entry ? null : i18n.number(entry.hops)],
     [i18n.t('link_quality'), coordinator ? null : link],
     [i18n.t('battery'), battery(ctx)],
@@ -86,7 +106,9 @@ export function renderDetails(ctx: DetailsContext): TemplateResult {
     )}
     <dl>
       ${facts.map(([name, value]) =>
-        value === null ? nothing : html`<div><dt>${name}</dt><dd>${value}</dd></div>`,
+        value === null
+          ? nothing
+          : html`<div class=${typeof value === 'string' ? nothing : 'wide'}><dt>${name}</dt><dd>${value}</dd></div>`,
       )}
     </dl>
     <div class="actions">
@@ -154,6 +176,65 @@ export const detailsStyles = css`
     min-width: 0;
     margin: 0;
     overflow-wrap: anywhere;
+  }
+  /* Below its name, so that long names have room. */
+  dl .wide {
+    display: block;
+  }
+  .wide dd {
+    margin-top: 4px;
+  }
+  .way {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    --mdc-icon-size: 20px;
+  }
+  .way li {
+    position: relative;
+    display: flex;
+    gap: 12px;
+    --left: calc(var(--step) * 24px);
+    padding: 4px 0 4px var(--left);
+  }
+  .way li:last-child {
+    font-weight: 500;
+  }
+  .way ha-icon {
+    flex: none;
+    color: var(--secondary-text-color, #5f6368);
+  }
+  .way span {
+    min-width: 0;
+  }
+  /* The line from one stop to the next, as in the tree: down from the icon, then around the corner. */
+  .way li:not(:last-child)::after,
+  .way li:not(:first-child)::before {
+    content: '';
+    position: absolute;
+    box-sizing: border-box;
+    border: solid var(--divider-color, #c7c7c7);
+  }
+  .way li:not(:last-child)::after {
+    top: 26px;
+    bottom: 0;
+    left: calc(var(--left) + 9px);
+    border-width: 0 0 0 2px;
+  }
+  .way li:not(:first-child)::before {
+    top: 0;
+    left: calc(var(--left) - 15px);
+    width: 13px;
+    height: 15px;
+    border-width: 0 0 2px 2px;
+    border-bottom-left-radius: 8px;
+  }
+  .way li.straight::before {
+    left: calc(var(--left) + 9px);
+    width: 2px;
+    height: 2px;
+    border-width: 0 0 0 2px;
+    border-radius: 0;
   }
   .actions {
     display: flex;

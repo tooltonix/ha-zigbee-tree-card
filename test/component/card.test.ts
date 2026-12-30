@@ -325,12 +325,11 @@ describe('card', () => {
         expect(part.getBoundingClientRect().right).toBeLessThanOrEqual(link);
       }
     }
-    // Where the indent stops, a number tells the level.
-    expect(rows.map((row) => row.querySelector('.level')?.textContent ?? '')).toEqual([
-      ...['', '', '', '', ''],
-      ...['5', '6', '7', '8', '9'],
+    // The indent stops after four levels. Screen readers hear how deep it is.
+    expect(rows.map((row) => /Level \d/.exec(row.textContent ?? '')?.[0])).toEqual([
+      ...Array(5).fill(undefined),
+      ...['Level 5', 'Level 6', 'Level 7', 'Level 8', 'Level 9'],
     ]);
-    expect(rows[9]?.textContent).toContain('Level 9');
     document.body.style.width = '';
   });
 
@@ -366,6 +365,28 @@ describe('card', () => {
     await settle();
     expect(opened).toHaveBeenCalledWith({ entityId: 'switch.plug' });
     expect(dialog.open).toBe(false);
+  });
+
+  it('DET-1 shows the way as a tree, from the coordinator down to the device', async () => {
+    document.body.style.width = '320px';
+    await mount(fakeHass().hass);
+    const dialog = await openDetails('0x02');
+    const stops = [...dialog.querySelectorAll('.way li')];
+    const name = (id: string) =>
+      query(`[data-focus="m:${id}"] .label`)?.textContent?.trim() ?? 'missing';
+    expect(stops.map((stop) => stop.textContent?.trim())).toEqual([
+      'Coordinator',
+      name('0x01'),
+      name('0x02'),
+    ]);
+    const [first, second] = stops.map((stop) => stop.getBoundingClientRect());
+    const left = stops.map((stop) => stop.querySelector('ha-icon')?.getBoundingClientRect().left);
+    expect(left.map((x) => (x ?? 0) - (left[0] ?? 0))).toEqual([0, 24, 48]);
+    expect(second?.top).toBeGreaterThanOrEqual(first?.bottom ?? Number.NaN);
+    // Below its name and not beside it, so that long names have room.
+    const title = dialog.querySelector('.wide dt')?.getBoundingClientRect();
+    expect(first?.top).toBeGreaterThanOrEqual(title?.bottom ?? Number.NaN);
+    document.body.style.width = '';
   });
 
   it('A11Y-9 stays open if it was reopened right after closing', async () => {

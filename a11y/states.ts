@@ -188,6 +188,12 @@ export const STATES = {
       await page.keyboard.press('Escape');
     },
   },
+  'details, deep levels': {
+    run: async ({ card }: Context) => {
+      await deepLevels(card);
+      await card.locator('button.main').last().click();
+    },
+  },
   'long names': {
     run: async ({ page, card }: Context) => {
       const { nodes, ...map } = await getMap<{ nodes: Node[] }>(card);

@@ -47,7 +47,6 @@ test.describe('THEME-3: nothing shines through with a translucent theme', () => 
     'problem panel': 'dialog[open]',
     details: 'dialog[open]',
     selected: '.selection',
-    'deep levels': '.level',
     filter: '.badge',
   } as const;
   // Some themes make the background of the page transparent too.

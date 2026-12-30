@@ -21,7 +21,7 @@ The checks use invented themes with typical values. Published themes were not te
 | `--primary-text-color` | Text, icons, background of the badges |
 | `--secondary-text-color` | Secondary text, borders of input fields, faded rows |
 | `--primary-color` | Icon and button backgrounds, focus, active state |
-| `--card-background-color` | Selection bar, level numbers, input fields, panels and dialogs |
+| `--card-background-color` | Selection bar, input fields, panels and dialogs |
 | `--ha-dialog-surface-background` | Panels and dialogs, instead of the card colour |
 | `--primary-background-color` | Below translucent colours, text of the badges |
 | `--divider-color` | Lines, borders, unlit bars |
