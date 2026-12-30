@@ -110,6 +110,7 @@ export const detailsStyles = css`
     border: 0;
     border-radius: 16px;
     overflow: auto;
+    overscroll-behavior: contain;
     color: var(--primary-text-color, #212121);
     background-color: Canvas;
     background-image: var(--ztc-dialog);

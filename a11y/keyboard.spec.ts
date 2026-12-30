@@ -125,6 +125,27 @@ test('A11Y-9: every way to close a dialog leads back to its button', async ({ pa
   }
 });
 
+test('A11Y-9: the page behind a dialog does not scroll', async ({ page }) => {
+  await page.setViewportSize({ width: 400, height: 500 });
+  const card = await enter(page, 'list');
+  const wheel = async () => {
+    await page.mouse.move(5, 5);
+    await page.mouse.wheel(0, 200);
+    await page.waitForTimeout(300);
+    return page.evaluate(() => scrollY);
+  };
+  for (const opener of ['.open-filters', 'button.main >> nth=2']) {
+    await page.evaluate(() => scrollTo(0, 0));
+    await card.locator(opener).click();
+    await expect(card.locator('dialog[open]')).toHaveCount(1);
+    const before = await page.evaluate(() => scrollY);
+    expect(await wheel(), `${opener}: open`).toBe(before);
+    await page.keyboard.press('Escape');
+    await expect(card.locator('dialog[open]')).toHaveCount(0);
+    expect(await wheel(), `${opener}: closed`).toBeGreaterThan(before);
+  }
+});
+
 test('A11Y-9: a press that begins inside a dialog does not close it', async ({ page }) => {
   const card = await enter(page, 'details');
   const box = await card.locator('dialog.details').boundingBox();
