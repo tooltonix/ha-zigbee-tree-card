@@ -2,6 +2,8 @@
 
 ## [0.5.4](https://github.com/tooltonix/ha-zigbee-tree-card/compare/v0.5.3...v0.5.4) (2026-12-30)
 
+The page behind an open dialog no longer scrolls.
+
 
 ### Bug Fixes
 
