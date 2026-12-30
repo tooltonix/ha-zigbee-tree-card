@@ -2,6 +2,8 @@
 
 ## [0.6.0](https://github.com/tooltonix/ha-zigbee-tree-card/compare/v0.5.5...v0.6.0) (2026-12-30)
 
+The details show the whole way to the coordinator as a small tree now, with the coordinator at the top and the device at the bottom. The small number on the symbol of devices far down in the tree is gone, because it looked like a warning. The button for search and filters shows a funnel.
+
 
 ### Features
 
