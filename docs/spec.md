@@ -78,11 +78,14 @@ Version 1.0 covers everything the most complete existing card offers and adds wh
 
 | ID | Requirement |
 |---|---|
-| FIND-1 | Search by name, area and model, ignoring case and accents. It shows the number of matches, marks them, scrolls to the first and moves to the next with Enter or a button. Battery types follow with DET-2. |
-| FIND-2 | Selecting a device highlights its path to the coordinator and fades the rest. The text of faded rows stays readable. |
-| FIND-3 | Filters: routers, end devices, weak links and most hops. They can be combined. Each number says what a tap leaves, so it counts with all other filters. With none left, the filter is disabled. Most hops looks at the devices the other filters leave. An open entry of the problem summary (INS-1) filters too, which covers no route reported, unavailable, low battery and the other problems. Matching devices stay visible together with their path. |
-| FIND-4 | Esc, or a visible **Clear** button, resets selection, search and filters. |
-| FIND-5 | Two dropdowns, as small as the filter chips and in front of them, filter by area and by kind of device (ROW-1). They show the current choice. They offer only what occurs in the mesh, with the number of devices that the other filters leave, and combine with them. |
+| FIND-1 | Search by name, area and model, ignoring case and accents. It marks the matches and scrolls to the first. Enter or **Show** in the panel (FIND-6) closes it and leads to the match. The bar at the bottom of the card then shows the position among the matches, and a button moves to the next. Battery types follow with DET-2. |
+| FIND-2 | Selecting a device fades everything but the device and its path to the coordinator, and shows its name in bold. The background of a row never changes, neither when selected nor with the focus or under the pointer. The text of faded rows stays readable. |
+| FIND-3 | Filters: routers, end devices, weak links and most hops. They apply at once and can be combined. Each number says what a tap leaves, so it counts with all other filters. With none left, the filter is disabled. Most hops looks at the devices the other filters leave. Matching devices stay visible together with their path. |
+| FIND-4 | A visible **Clear** button in the panel and in the bar at the bottom of the card resets selection, search and filters. Esc does the same while no panel or dialog is open. Closing the panel resets nothing. |
+| FIND-5 | Two dropdowns filter by area and by kind of device (ROW-1). They show the current choice. They offer only what occurs in the mesh, with the number of devices that the other filters leave, and combine with them. |
+| FIND-6 | The header has up to three round buttons with an icon only: problems (only if there are any), **Scan** and filter. Numbers show how many problems and how many active filters there are; a search counts as one. The buttons for problems and filters each open a panel that slides in from the right, on phones too. A panel closes with Esc, its close button or a tap next to it, and the focus returns to its button. |
+| FIND-7 | Each panel says how many devices are left. Its button **Show** closes the panel and moves the focus to the current match, or to the first device that is left. |
+| FIND-8 | An open problem and the search with its filters replace each other: choosing one resets the other, and the panel says so beforehand. Starting a scan resets both. |
 
 ### Device details
 
@@ -96,7 +99,7 @@ Version 1.0 covers everything the most complete existing card offers and adds wh
 
 | ID | Requirement |
 |---|---|
-| INS-1 | A summary counts problems: unavailable, not seen for a long time, routers without or with an incomplete answer, no route, poor links, low batteries. For example "2 poor links · 1 router did not answer". Weak links do not count, because every larger mesh has some. Tapping an entry lists its devices, and tapping a device leads to its row. With no problems, the card says so. An open entry also filters the tree (FIND-3). |
+| INS-1 | A panel (FIND-6) lists the problems: unavailable, not seen for a long time, routers without or with an incomplete answer, no route, poor links, low batteries. For example "2 poor links" and "1 router did not answer". Weak links do not count, because every larger mesh has some. Tapping an entry lists its devices and filters the tree to them, and tapping a device closes the panel and leads to its row. With no problems, there is no button for them. |
 | INS-2 | Changes since the previous scan: new, missing and moved devices, and links that changed level. |
 | INS-3 | For a router: how many devices hang on it, and which routers below it have no other reported link. End devices usually find a new parent, so the card must not claim they would fail. |
 | INS-4 | Export the map with invented names and addresses for bug reports. |
@@ -118,7 +121,7 @@ Rules for INS-5 to INS-7:
 | ID | Requirement |
 |---|---|
 | MAP-1 | The header shows when the map was last scanned, in the user's time format. |
-| MAP-2 | **Scan** requests a new map. The button shows progress and is disabled until a new map arrives or 180 s have passed. |
+| MAP-2 | **Scan** requests a new map. The button spins, the header says so, and the button is disabled until a new map arrives or 180 s have passed. |
 | MAP-3 | After a timeout, a message says that no new map arrived. The old tree stays visible. |
 | MAP-4 | The card never starts a scan on its own. A scan makes the Zigbee network less responsive for up to about two minutes. |
 | MAP-5 | If routers did not answer the scan, the card says how many and marks each of them. This explains most entries under **No route reported**. |
@@ -136,8 +139,9 @@ Rules for INS-5 to INS-7:
 | SAFE-2 | Device names are rendered as text, never as HTML. |
 | SAFE-3 | By default the card makes no requests to third parties. The battery library is the only exception and needs `battery_library: true`. There is no telemetry. |
 | A11Y-1 | All functions work by keyboard with a visible focus. Expand buttons expose `aria-expanded` and name the device. |
-| A11Y-2 | Touch targets are at least 44 × 44 px, the chips for problems and filters at least 36 × 36 px. Automated checks find no WCAG 2.2 AA violations in light and dark themes. |
-| A11Y-3 | Animations respect `prefers-reduced-motion`. |
+| A11Y-2 | Touch targets are at least 44 × 44 px. Automated checks find no WCAG 2.2 AA violations in light and dark themes. |
+| A11Y-3 | Animations, such as the sliding panel, respect `prefers-reduced-motion`. |
+| A11Y-4 | Dialogs are native modal dialogs with a name. The page behind them cannot be reached by keyboard. A dialog never opens again by itself, and closes if the card leaves the page. |
 | I18N-1 | English and German are included. Other languages fall back to English. |
 | I18N-2 | Dates, relative times and numbers use the platform's `Intl` functions. |
 

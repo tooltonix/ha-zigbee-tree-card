@@ -15,7 +15,7 @@ test.beforeEach(() => ha.standIn('normal'));
 async function openCard(page: Page, role: Role, language = 'en'): Promise<Locator> {
   await open(page, role, '/mesh-map', language);
   const card = page.locator('zigbee-tree-card');
-  await expect(card.locator('h2')).toBeVisible();
+  await expect(card.locator('header h2')).toBeVisible();
   return card;
 }
 const device = (card: Locator, name: string): Locator =>
@@ -63,7 +63,7 @@ test('MAP-6 MAP-2 TREE-1 TREE-4: first scan leads from an empty card to the tree
   await expect(card.locator('section li')).toHaveCount(2);
   // MAP-10: the stand-in sends one page of this router's table twice.
   await expect(card.locator('section')).toContainText('Studio desk plug answered only in part.');
-  await expect(scan(card)).toHaveText(/^\s*Scan\s*$/);
+  await expect(scan(card)).toHaveAccessibleName('Scan');
 });
 
 test('ROW-1 ROW-2 ROW-3: rows show values of real entities', async ({ page }) => {
@@ -125,23 +125,32 @@ test('INS-6 INS-5: one entry names a dead router as the likely cause', async ({ 
   await scanNow();
   await ha.standIn('offline');
   const card = await openCard(page, 'admin');
+  await card.getByRole('button', { name: 'Problems' }).click();
   const entry = card.getByRole('button', { name: '1 unavailable' });
   await entry.click();
   await expect(card.locator('.affected')).toContainText('Kitchen counter plug');
   await expect(card.locator('.affected')).toContainText('the cause for 2 devices behind it');
+  await card.getByRole('button', { name: 'Close' }).click();
   // DET-3: the last battery level comes from the history.
   await device(card, 'Kitchen climate sensor').locator('button.main').click();
-  await expect(card.getByRole('dialog')).toContainText('last 83%');
+  const details = card.getByRole('dialog', { name: 'Kitchen climate sensor' });
+  await expect(details).toContainText('last 83%');
 });
 
 test('FIND-1 FIND-3 FIND-4: search and filters narrow the tree', async ({ page }) => {
   await scanNow();
   const card = await openCard(page, 'user');
   await expect(card.locator('li')).toHaveCount(36);
-  await card.getByRole('button', { name: 'Search and filter' }).click();
-  await page.keyboard.type('invented kitchen');
-  await expect(card.locator('.count')).toHaveText(/^1 \/ \d+$/);
+  const toggle = card.getByRole('button', { name: 'Search and filter' });
+  const panel = card.getByRole('dialog', { name: 'Search and filter' });
+  await toggle.click();
+  await panel.getByRole('searchbox').fill('invented kitchen');
   await page.keyboard.press('Enter');
+  await expect(panel).toBeHidden();
+  // Enter leads to the match but does not open its details.
+  await expect(card.getByRole('dialog')).toHaveCount(0);
+  await expect(card.locator('.count')).toHaveText(/^1 \/ \d+$/);
+  await card.getByRole('button', { name: 'Next match' }).click();
   await expect(card.locator('.count')).toHaveText(/^2 \/ \d+$/);
   // The bar at the bottom must not cover the match.
   await expect
@@ -151,13 +160,25 @@ test('FIND-1 FIND-3 FIND-4: search and filters narrow the tree', async ({ page }
       return row && bar ? row.y >= 0 && row.y + row.height <= bar.y : false;
     })
     .toBe(true);
+  // Esc closes only the panel, even from the search field.
+  await toggle.click();
+  await panel.getByRole('searchbox').focus();
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await expect(toggle).toBeFocused();
+  await expect(card.locator('.row.match')).not.toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(card.locator('.row.match')).toHaveCount(0);
-  await card.getByLabel('Device types').selectOption({ label: 'Climate sensors (24)' });
-  await expect(card.locator('.selection')).toContainText('24 of 35 devices');
-  await expect(card.getByRole('button', { name: '0 routers' })).toBeDisabled();
-  await card.getByRole('button', { name: 'Clear' }).click();
-  await card.getByRole('button', { name: '11 routers' }).click();
+
+  await toggle.click();
+  await panel.getByLabel('Device types').selectOption({ label: 'Climate sensors (24)' });
+  await expect(panel.getByRole('status')).toHaveText('24 of 35 devices');
+  await expect(panel.getByRole('button', { name: '0 routers' })).toBeDisabled();
+  await panel.getByRole('button', { name: 'Clear' }).click();
+  await panel.getByRole('button', { name: '11 routers' }).click();
+  // A tap next to the panel.
+  await page.mouse.click(10, 400);
+  await expect(panel).toBeHidden();
   await expect(card.locator('.selection')).toContainText('11 of 35 devices');
   await expect(card.getByTitle('Kitchen climate sensor')).toHaveCount(0);
   await card.getByRole('button', { name: 'Clear' }).click();
@@ -193,7 +214,7 @@ test('LAY-1: the card can be added and configured in the visual editor', async (
   const preview = dialog.locator('zigbee-tree-card');
   await expect(preview.locator('li')).toHaveCount(36);
   await dialog.getByRole('textbox', { name: 'Title' }).fill('My mesh');
-  await expect(preview.locator('h2')).toHaveText('My mesh');
+  await expect(preview.locator('header h2')).toHaveText('My mesh');
 
   await dialog.getByRole('button', { name: 'Link quality thresholds' }).click();
   await dialog.getByRole('spinbutton', { name: 'Good from' }).fill('50');
@@ -268,12 +289,31 @@ for (const scheme of ['light', 'dark'] as const) {
         violations.map(({ id, nodes }) => [id, nodes.length, nodes[0]?.html, nodes[0]?.any]),
       ).toEqual([]);
     };
+    // Colours are only right once the panel has stopped moving.
+    const still = (name: string) =>
+      card
+        .locator(`dialog.${name}`)
+        .evaluate((panel) =>
+          Promise.allSettled(
+            panel.getAnimations({ subtree: true }).map(({ finished }) => finished),
+          ),
+        );
     await check();
     await card.getByRole('button', { name: 'Search and filter' }).click();
     await card.getByRole('button', { name: 'End devices' }).click();
+    await still('filters');
     await check();
-    await card.locator('button.main').nth(2).click();
-    await expect(card.getByRole('dialog')).toBeVisible();
+    await card.getByRole('button', { name: 'Close' }).click();
+    await check();
+    await card.getByRole('button', { name: 'Problems' }).click();
+    await card.locator('.problem').first().click();
+    await still('problems');
+    await check();
+    await card.getByRole('button', { name: 'Close' }).click();
+    // The problem leaves only a few rows.
+    await card.locator('button.main').nth(1).click();
+    await expect(card.locator('dialog.details')).toBeVisible();
+    await still('problems');
     await check();
   });
 }

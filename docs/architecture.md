@@ -48,6 +48,9 @@ src/
   zigbee-tree-card.ts   Lit element: header, state, events
   layouts/              list.ts, tree.ts, radial.ts, pan-zoom.ts
   details.ts            Device details
+  panel.ts              Frame of the panels: title, result, buttons
+  filter-panel.ts       Panel with search and filters
+  problem-panel.ts      Panel with problems and likely causes
   editor.ts             Form schema for the visual editor
   scan.ts               Scan state and timeout
   config.ts             Defaults and validation
