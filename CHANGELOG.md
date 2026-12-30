@@ -2,6 +2,8 @@
 
 ## [0.5.5](https://github.com/tooltonix/ha-zigbee-tree-card/compare/v0.5.4...v0.5.5) (2026-12-30)
 
+The small number of a deep level is readable again in faded and offline rows. It was too pale in some themes.
+
 
 ### Bug Fixes
 
