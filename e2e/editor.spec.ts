@@ -45,6 +45,8 @@ const save = (cards: unknown[]) =>
 /** The form of the card in the editor of Home Assistant. */
 async function openEditor(page: Page, language: string): Promise<Locator> {
   await open(page, 'admin', '/mesh-editor?edit=1', language);
+  // Before the script of the card has arrived, Home Assistant opens the dialog without a form.
+  await expect(page.locator('zigbee-tree-card header h2').first()).toBeVisible();
   await page.locator('hui-card-options').getByRole('button').first().click();
   const form = page.locator('hui-dialog-edit-card ha-form').first();
   await expect(form.getByRole('spinbutton').last()).toBeVisible();
