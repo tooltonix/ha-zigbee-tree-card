@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/tooltonix/ha-zigbee-tree-card/compare/v0.4.1...v0.5.0) (2026-12-30)
+
+
+### Features
+
+* open problems and filters in panels from the right ([#29](https://github.com/tooltonix/ha-zigbee-tree-card/issues/29)) ([b5e45dd](https://github.com/tooltonix/ha-zigbee-tree-card/commit/b5e45dd0700f514495d12f7cea392db5483f824b))
+
 ## [0.4.1](https://github.com/tooltonix/ha-zigbee-tree-card/compare/v0.4.0...v0.4.1) (2026-12-29)
 
 
