@@ -45,6 +45,7 @@ import type { MeshTree, NetworkMap } from './model/types';
 import { type PanelContext, type PanelName, panelStyles } from './panel';
 import { explain, problemStyles, renderProblems } from './problem-panel';
 import { Scan, type ScanStatus } from './scan';
+import { releasePage, showModal } from './scroll-lock';
 import { LiveSource, loadCachedMap, requestScan } from './sources/z2m-live';
 import { parseMapSensor } from './sources/zigbee2mqtt';
 
@@ -159,6 +160,7 @@ export class ZigbeeTreeCard extends LitElement {
     this.detailsOpen = false;
     this.detailsDialog?.close();
     this.openedPanel?.close();
+    releasePage();
     clearTimeout(this.reload);
     clearTimeout(this.jump);
     clearTimeout(this.typing);
@@ -342,9 +344,10 @@ export class ZigbeeTreeCard extends LitElement {
   protected override updated(): void {
     const dialog = this.detailsDialog;
     if (dialog && dialog.open !== this.detailsOpen) {
-      if (this.detailsOpen) dialog.showModal();
+      if (this.detailsOpen) showModal(dialog);
       else dialog.close();
     }
+    releasePage();
     this.restoreFocus();
   }
 
@@ -609,7 +612,7 @@ export class ZigbeeTreeCard extends LitElement {
   private openPanel(name: PanelName): void {
     const panel = this.shadowRoot?.querySelector<HTMLDialogElement>(`dialog.${name}`);
     if (!panel || panel.open) return;
-    panel.showModal();
+    showModal(panel);
     // On a touch screen, the keyboard would cover the filters.
     const field = matchMedia('(pointer: coarse)').matches ? null : panel.querySelector('input');
     (field ?? panel.querySelector('h2'))?.focus();
