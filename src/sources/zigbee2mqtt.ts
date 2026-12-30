@@ -1,14 +1,13 @@
+import { instant } from '../model/time';
 import type { MeshLink, MeshNode, NetworkMap, NodeType, Relationship } from '../model/types';
 
-const NODE_TYPES: Record<string, NodeType> = {
-  Coordinator: 'coordinator',
-  Router: 'router',
-  EndDevice: 'end_device',
-};
+const NODE_TYPES = new Map<unknown, NodeType>([
+  ['Coordinator', 'coordinator'],
+  ['Router', 'router'],
+  ['EndDevice', 'end_device'],
+]);
 
 const RELATIONSHIPS: Relationship[] = ['parent', 'child', 'sibling', 'none'];
-
-export const MAP_SCHEMA = 1;
 
 type Fields = Record<string, unknown>;
 
@@ -27,8 +26,8 @@ function parseNode(id: unknown, name: unknown, raw: Fields, lastSeen: unknown): 
     {
       id: nodeId,
       name: text(name) ?? nodeId,
-      type: NODE_TYPES[String(raw.type)] ?? 'end_device',
-      lastSeen: positive(lastSeen),
+      type: NODE_TYPES.get(raw.type) ?? 'end_device',
+      lastSeen: instant(lastSeen),
       scanFailed: Array.isArray(raw.failed) && raw.failed.includes('lqi'),
       incomplete: false,
     },

@@ -873,6 +873,31 @@ describe('card', () => {
     expect(query('.selection')).toBeNull();
   });
 
+  it('TREE-5 MAP-6 offers a scan if the map stored in the browser is damaged', async () => {
+    for (const nodes of [[null], [{ id: '0x00', type: 'coordinator' }], [{ name: 'x' }]]) {
+      card?.remove();
+      localStorage.setItem(
+        'zigbee-tree-card:map:zigbee2mqtt',
+        JSON.stringify({ scannedAt: NOW, nodes, links: [] }),
+      );
+      const { hass } = fakeHass({ user: { is_admin: true } });
+      hass.states = {};
+      await mount(hass);
+      expect(content()).toContain('No map yet');
+    }
+  });
+
+  it('TREE-5 DET-1 shows the details despite an impossible time', async () => {
+    const { hass } = fakeHass();
+    const broken = map(NOW);
+    (broken.attributes.nodes[1] as { last_seen: number }).last_seen = 1e20;
+    hass.states[SENSOR] = broken;
+    await mount(hass);
+    query('[data-focus="m:0x01"]')?.click();
+    await settle();
+    expect(query('.details h2')?.textContent).toBe('Plug');
+  });
+
   it('SRC-1 withdraws the MQTT warning once a scan could subscribe', async () => {
     const { hass } = fakeHass({ states: {}, user: { is_admin: true } });
     hass.connection.subscribeMessage = vi
