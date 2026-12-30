@@ -13,15 +13,16 @@ dialog "Search and filter" [modal]
       option "Bathroom (1)"
       option "Bedroom (1)"
       option "Cellar (1)"
-      option "Christmas (0)" [disabled]
+      option "Conservatory (0)" [disabled]
       option "Garden (0)" [disabled]
       option "Guest (1)"
-      option "Hallway (0)" [disabled]
       option "Kitchen (2)"
+      option "Laundry (0)" [disabled]
       option "Living (2)"
       option "Office (1)"
       option "Shed (1)"
       option "Utility (1)"
+      option "Workshop (0)" [disabled]
     heading "Device types" [level=3]
     combobox "Device types" [hasPopup=menu]
       option "All device types"

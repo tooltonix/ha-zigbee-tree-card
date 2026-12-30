@@ -12,8 +12,8 @@ list
     button "Coordinator Coordinator." [hasPopup=dialog]
     list
       listitem [level=2]
-        button "Collapse Hallway repeater upstairs" [expanded]
-        button "Hallway repeater upstairs Router. Last seen 2 min. ago Link quality 88 , weak" [hasPopup=dialog]
+        button "Collapse Conservatory repeater" [expanded]
+        button "Conservatory repeater Router. Last seen 2 min. ago Link quality 88 , weak" [hasPopup=dialog]
         list
           listitem [level=3]
             button "Collapse Garden shed socket" [expanded]
@@ -30,12 +30,12 @@ list
           listitem [level=3]
             button "Cellar climate sensor End device. Battery 66% Last seen 12 min. ago Link quality 35 , weak" [hasPopup=dialog]
       listitem [level=2]
-        button "Collapse Kitchen cabinet plug" [expanded]
-        button "Kitchen cabinet plug Router. Last seen 2 min. ago Link quality 141 , good" [hasPopup=dialog]
+        button "Collapse Laundry plug" [expanded]
+        button "Laundry plug Router. Last seen 2 min. ago Link quality 141 , good" [hasPopup=dialog]
         list
           listitem [level=3]
-            button "Collapse Christmas tree" [expanded]
-            button "Christmas tree Router. Last seen 2 min. ago Link quality 163 , good" [hasPopup=dialog]
+            button "Collapse Workshop light" [expanded]
+            button "Workshop light Router. Last seen 2 min. ago Link quality 163 , good" [hasPopup=dialog]
             list
               listitem [level=4]
                 button "Kitchen thermostat End device. Battery 58% Last seen 12 min. ago Link quality 170 , good" [hasPopup=dialog]
