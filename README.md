@@ -1,3 +1,5 @@
+<img src="docs/images/logo.png" width="96" alt="">
+
 # Zigbee Tree Card
 
 Your Zigbee mesh on a Home Assistant dashboard, as a compact list for the phone.
