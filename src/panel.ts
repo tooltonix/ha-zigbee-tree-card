@@ -76,7 +76,8 @@ export const panelStyles = css`
     border-radius: 16px 0 0 16px;
     overflow: hidden;
     color: var(--primary-text-color, #212121);
-    background: var(--card-background-color, #fff);
+    background-color: Canvas;
+    background-image: var(--ztc-dialog);
   }
   .panel::backdrop {
     background: rgb(0 0 0 / 45%);

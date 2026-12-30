@@ -35,6 +35,7 @@ These rules are binding for every change to the interface. The requirements are 
 - Every control has a name in both languages, is at least 44 × 44 px and works by keyboard. An input field has a visible label.
 - Everything that can be seen can also be read: a state, a warning or a match needs text or an ARIA state, not only a colour, an icon or a tooltip.
 - Take colours from theme variables. Check the contrast in light and dark: 4.5:1 for text, 3:1 for icons, bars, borders and the focus.
+- Card colours can be translucent. What lies on top of something else uses `--ztc-surface` or `--ztc-dialog` with `Canvas` below, see [docs/themes.md](docs/themes.md#translucent-colours). A new theme variable is added to the table there.
 - Use relative line heights and `min-height`, never a fixed height for something that contains text.
 - A new panel or dialog uses the existing pattern in `src/panel.ts`: native `showModal()`, a heading as its name, a close button, Esc, a tap next to it, focus back to its button. Closing keeps what the user entered.
 - If an action removes the focused control, say where the focus goes.

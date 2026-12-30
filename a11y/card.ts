@@ -3,8 +3,8 @@ import type { Locator, Page } from '@playwright/test';
 import type { HomeAssistant } from '../src/ha/types';
 
 /**
- * The default colours of Home Assistant 2026.12, read from a running instance, and an invented
- * theme that changes all of them.
+ * The default colours of Home Assistant 2026.12, read from a running instance, an invented
+ * theme that changes all of them, and one with translucent cards, as in "glass" themes.
  */
 export const THEMES = {
   light: {
@@ -40,8 +40,20 @@ export const THEMES = {
     'warning-color': '#cf8a1b',
     'error-color': '#c4204a',
   },
+  glass: {
+    'primary-color': '#7ab8ff',
+    'primary-background-color': '#16213a',
+    'card-background-color': 'rgba(255,255,255,.08)',
+    'primary-text-color': '#ffffff',
+    'secondary-text-color': '#c3cbdb',
+    'divider-color': 'rgba(255,255,255,.2)',
+    'success-color': '#5fcf72',
+    'warning-color': '#ffb84d',
+    'error-color': '#ff8a8a',
+  },
 } as const;
 export type Theme = keyof typeof THEMES;
+const isDark = (theme: Theme): boolean => theme === 'dark' || theme === 'glass';
 export type Language = 'en' | 'de';
 
 export const NOW = new Date('2026-01-15T14:00:00Z');
@@ -63,7 +75,7 @@ export interface Options {
 export async function openCard(page: Page, options: Options = {}): Promise<Locator> {
   const { theme = 'light', language = 'en', query = '' } = options;
   await page.clock.install({ time: NOW });
-  const base = theme === 'dark' ? 'dark' : 'light';
+  const base = isDark(theme) ? 'dark' : 'light';
   await page.goto(`/?bar=0&theme=${base}&lang=${language}${query}`);
   await setTheme(page, theme);
   const card = page.locator('zigbee-tree-card');
@@ -80,7 +92,7 @@ export const setTheme = (page: Page, theme: Theme): Promise<void> =>
       for (const [name, value] of Object.entries(colours)) style.setProperty(`--${name}`, value);
       style.colorScheme = dark ? 'dark' : 'light';
     },
-    [THEMES[theme], theme === 'dark'] as const,
+    [THEMES[theme], isDark(theme)] as const,
   );
 
 /** Runs code in the page that changes the fake Home Assistant or the configuration. */
