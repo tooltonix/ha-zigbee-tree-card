@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.5](https://github.com/tooltonix/ha-zigbee-tree-card/compare/v0.5.4...v0.5.5) (2026-12-30)
+
+
+### Bug Fixes
+
+* keep the number of a deep level readable in faded and offline rows ([#43](https://github.com/tooltonix/ha-zigbee-tree-card/issues/43)) ([78ecbbe](https://github.com/tooltonix/ha-zigbee-tree-card/commit/78ecbbe459251a368a97b849c817fa880a83daf1))
+
 ## [0.5.4](https://github.com/tooltonix/ha-zigbee-tree-card/compare/v0.5.3...v0.5.4) (2026-12-30)
 
 The page behind an open dialog no longer scrolls.
