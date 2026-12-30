@@ -1,0 +1,10 @@
+sectionheader
+  heading "Zigbee mesh" [level=2]
+  button "Scan" (Scan)
+status [live=polite]
+status [live=polite]
+paragraph
+  strong
+    text "No map yet."
+paragraph
+  text "Press the Scan button at the top right to create one. The network may respond more slowly for up to two minutes."

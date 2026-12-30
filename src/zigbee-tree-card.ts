@@ -45,6 +45,8 @@ import { parseMapSensor } from './sources/zigbee2mqtt';
 type Mode = 'sensor' | 'live' | 'none';
 
 const OLD_MAP = 7 * 24 * 3_600_000;
+/** Its height in px. It stays on top of the scrolling page. */
+const DASHBOARD_HEADER = 56;
 
 export class ZigbeeTreeCard extends LitElement {
   static override properties = { hass: { attribute: false }, revision: { state: true } };
@@ -72,6 +74,10 @@ export class ZigbeeTreeCard extends LitElement {
   /** Expand the branches of all visible devices with the next update. */
   private reveal = false;
   private jump: ReturnType<typeof setTimeout> | undefined;
+  /** What a screen reader hears. Only actions and scans set it, never live values. */
+  private announcement = '';
+  private silence: ReturnType<typeof setTimeout> | undefined;
+  private typing: ReturnType<typeof setTimeout> | undefined;
   /** Derived from the map, the live values, the filters and the search. */
   private devices: Device[] = [];
   private problems: Diagnosis[] = [];
@@ -96,6 +102,8 @@ export class ZigbeeTreeCard extends LitElement {
 
   private clock: ReturnType<typeof setInterval> | undefined;
   private focused: string | null = null;
+  /** Where the focus goes if its control disappears with the next update, best first. */
+  private refuge: string[] = [];
   /** A click only counts as next to the panel if it also began there. */
   private pressedBeside = false;
 
@@ -143,6 +151,9 @@ export class ZigbeeTreeCard extends LitElement {
     this.openedPanel?.close();
     clearTimeout(this.reload);
     clearTimeout(this.jump);
+    clearTimeout(this.typing);
+    clearTimeout(this.silence);
+    this.announcement = '';
     this.stopLive();
     this.scan.reset();
     void this.registryEvents?.then((unsubscribe) => unsubscribe?.());
@@ -264,7 +275,7 @@ export class ZigbeeTreeCard extends LitElement {
   protected override willUpdate(): void {
     const hass = this.hass;
     if (!hass || !this.isConnected) return;
-    this.focused = this.shadowRoot?.activeElement?.getAttribute('data-focus') ?? null;
+    this.rememberFocus();
     // Changes during an interruption are not reported, and a request can fail because of it.
     if (hass.connected === false) this.registryRequested = false;
     else if (!this.registryRequested) this.loadRegistry();
@@ -299,7 +310,12 @@ export class ZigbeeTreeCard extends LitElement {
     this.derive();
 
     if (hass.connected === false) this.scan.disconnected();
+    const waiting = this.scan.status !== 'idle';
     this.scan.observe(this.map?.scannedAt ?? null);
+    if (waiting && this.scan.status === 'idle') {
+      const { t, number } = this.i18n;
+      this.say(t('new_map', { count: number(this.devices.length) }));
+    }
   }
 
   protected override updated(): void {
@@ -308,12 +324,48 @@ export class ZigbeeTreeCard extends LitElement {
       if (this.detailsOpen) dialog.showModal();
       else dialog.close();
     }
-    if (!this.focused || this.shadowRoot?.activeElement) return;
-    // Reordering a list can drop the focus.
-    const target = [...(this.shadowRoot?.querySelectorAll<HTMLElement>('[data-focus]') ?? [])].find(
-      (element) => element.dataset.focus === this.focused,
-    );
-    target?.focus({ preventScroll: true });
+    this.restoreFocus();
+  }
+
+  private get stops(): HTMLElement[] {
+    return [...(this.shadowRoot?.querySelectorAll<HTMLElement>('[data-focus]') ?? [])];
+  }
+
+  private rememberFocus(): void {
+    const stops = this.stops;
+    const at = stops.indexOf(this.shadowRoot?.activeElement as HTMLElement);
+    const keys = stops.map(({ dataset }) => dataset.focus as string);
+    this.focused = keys[at] ?? null;
+    // The neighbours, first the ones before.
+    const near = at < 0 ? [] : [...keys.slice(0, at).reverse(), ...keys.slice(at + 1)];
+    this.refuge = this.focused ? [...this.refuge, ...near] : [];
+  }
+
+  /** Reordering a list can drop the focus, and its control can disappear. */
+  private restoreFocus(): void {
+    const { focused, refuge } = this;
+    this.refuge = [];
+    if (!focused || this.shadowRoot?.activeElement) return;
+    const stops = new Map(this.stops.map((element) => [element.dataset.focus, element]));
+    for (const key of [focused, ...refuge]) {
+      const target = stops.get(key);
+      target?.focus({ preventScroll: key === focused });
+      // Controls behind an open dialog do not take the focus.
+      if (target && this.shadowRoot?.activeElement === target) return;
+    }
+  }
+
+  /**
+   * The browser scrolls a control into the window if it is outside, but it does not notice the bar
+   * at the bottom of the card and the header of the dashboard.
+   */
+  private onFocus(event: Event): void {
+    const target = event.target as HTMLElement;
+    if (!target.matches('.main:focus-visible, .chevron:focus-visible')) return;
+    const { top, bottom } = target.getBoundingClientRect();
+    const bar = this.shadowRoot?.querySelector('.selection')?.getBoundingClientRect();
+    const covered = bar !== undefined && bottom > bar.top && top < bar.bottom;
+    if (covered || top < DASHBOARD_HEADER) target.scrollIntoView({ block: 'center' });
   }
 
   private canScan(): boolean {
@@ -328,6 +380,7 @@ export class ZigbeeTreeCard extends LitElement {
     const hass = this.hass;
     if (!hass || this.scan.status === 'scanning') return;
     this.clear();
+    this.say(this.i18n.t('scanning'));
     const call = hass.callService.bind(hass);
     void this.scan.start(this.map?.scannedAt ?? null, async () => {
       if (this.mode === 'sensor' && this.provides(this.buttonId)) {
@@ -433,10 +486,26 @@ export class ZigbeeTreeCard extends LitElement {
     );
   }
 
+  private say(text: string): void {
+    clearTimeout(this.silence);
+    this.announcement = text;
+    // Later it would only be in the way of somebody who reads line by line.
+    this.silence = setTimeout(() => {
+      this.announcement = '';
+      this.changed();
+    }, 5000);
+    this.changed();
+  }
+
+  private sayResult(): void {
+    this.derive();
+    this.say(this.resultText);
+  }
+
   private filterChanged(): void {
     this.selected = null;
     this.reveal = true;
-    this.changed();
+    this.sayResult();
   }
 
   private toggleProblem(kind: ProblemKind): void {
@@ -499,13 +568,20 @@ export class ZigbeeTreeCard extends LitElement {
     this.derive();
     // The page must not jump with every letter.
     this.showMatch(this.found[0], 400);
+    clearTimeout(this.typing);
+    this.typing = setTimeout(() => this.sayResult(), 400);
   }
 
   private nextMatch(): void {
     const matches = this.found;
     if (matches.length === 0) return;
     const current = this.selected === null ? -1 : matches.indexOf(this.selected);
-    this.showMatch(matches[(current + 1) % matches.length], 0);
+    const next = (current + 1) % matches.length;
+    const id = matches[next];
+    this.showMatch(id, 0);
+    const { t, number } = this.i18n;
+    const name = this.devices.find(({ node }) => node.id === id)?.node.name ?? '';
+    this.say(t('position', { name, count: number(next + 1), total: number(matches.length) }));
   }
 
   private openPanel(name: PanelName): void {
@@ -597,13 +673,27 @@ export class ZigbeeTreeCard extends LitElement {
     next();
   }
 
+  /** The user wants everything back. */
+  private reset(): void {
+    this.clear();
+    this.sayResult();
+  }
+
   private clear(): void {
     clearTimeout(this.jump);
+    clearTimeout(this.typing);
     this.selected = null;
     this.query = '';
     this.resetFilters();
     this.openProblem = null;
     this.changed();
+  }
+
+  /** From the bar at the bottom, which is gone afterwards. */
+  private clearFromBar(): void {
+    const origin = this.openProblem ? 'open-problems' : 'open-filters';
+    this.refuge = this.selected ? [`m:${this.selected}`, origin] : [origin];
+    this.reset();
   }
 
   private openDevicePage(deviceId: string): void {
@@ -612,10 +702,11 @@ export class ZigbeeTreeCard extends LitElement {
   }
 
   private onKey(event: KeyboardEvent): void {
-    if (event.key !== 'Escape' || this.detailsOpen || !this.active) return;
+    // `detailsOpen` follows only after the dialog has closed.
+    if (event.key !== 'Escape' || this.detailsDialog?.open || !this.active) return;
     event.preventDefault();
     event.stopPropagation();
-    this.clear();
+    this.reset();
   }
 
   private openEntity(entityId: string): void {
@@ -693,9 +784,8 @@ export class ZigbeeTreeCard extends LitElement {
     return (this.filtered ?? this.devices).length;
   }
 
-  private activeText(selected: string | undefined): string {
+  private get resultText(): string {
     const { t, number } = this.i18n;
-    if (selected !== undefined) return t('path_of', { name: selected });
     if (this.left === 0 && this.query.trim()) return t('no_match');
     return t('filtered', {
       count: number(this.left),
@@ -830,8 +920,9 @@ export class ZigbeeTreeCard extends LitElement {
     const shared: PanelContext = {
       i18n: this.i18n,
       left: this.left,
-      total: this.devices.length,
-      clear: () => this.clear(),
+      result: this.resultText,
+      announcement: this.announcement,
+      clear: () => this.reset(),
       close: () => this.closePanel(),
       show: () => void this.showResult(),
     };
@@ -885,7 +976,12 @@ export class ZigbeeTreeCard extends LitElement {
     const selected = map?.nodes.find(({ id }) => id === this.selected);
     const empty = !map || map.nodes.length === 0;
 
-    return html`<ha-card @keydown=${(event: KeyboardEvent) => this.onKey(event)}>
+    return html`<ha-card
+      lang=${i18n.language}
+      dir="ltr"
+      @keydown=${(event: KeyboardEvent) => this.onKey(event)}
+      @focusin=${(event: Event) => this.onFocus(event)}
+    >
       <header>
         <div class="heading">
           <h2>${this.config.title ?? t('title')}</h2>
@@ -899,6 +995,7 @@ export class ZigbeeTreeCard extends LitElement {
         </div>
         ${this.tools(empty)}
       </header>
+      <div class="sr" role="status">${this.announcement}</div>
       <div role="status">
         ${
           status === 'timeout' || status === 'error' || status === 'disconnected'
@@ -942,9 +1039,11 @@ export class ZigbeeTreeCard extends LitElement {
             ${
               this.active
                 ? html`<div class="selection">
-                    <span>${this.activeText(selected?.name)}</span>
+                    <span>${
+                      selected ? t('path_of', { name: selected.name }) : this.resultText
+                    }</span>
                     ${this.found.length > 1 ? this.nextButton() : nothing}
-                    <button type="button" data-focus="clear" @click=${() => this.clear()}>
+                    <button type="button" data-focus="clear" @click=${() => this.clearFromBar()}>
                       ${t('clear')}
                     </button>
                   </div>`

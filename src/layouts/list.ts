@@ -93,7 +93,7 @@ function row(
             ? html`<ha-icon class="warning" icon="mdi:alert" aria-hidden="true"></ha-icon
                 ><span class="sr">${warning}. </span>`
             : nothing
-        }<span class="label" title=${node.name}>${node.name}</span>
+        }${match ? html`<span class="sr">${i18n.t('is_match')}. </span>` : nothing}<span class="label" title=${node.name}>${node.name}</span>
       </span>
       <span class="meta">
         <span class="sr">${i18n.t(node.type)}. ${
@@ -169,6 +169,7 @@ function row(
       class="main"
       data-focus="m:${node.id}"
       aria-haspopup="dialog"
+      aria-current=${ctx.selected === node.id ? 'true' : nothing}
       @click=${() => ctx.open(node.id)}
     >
       ${content}
@@ -187,7 +188,7 @@ function branch(ctx: ListContext, entry: TreeNode): TemplateResult {
     ${row(ctx, node, entry, children.length > 0)}
     ${
       children.length > 0 && !ctx.collapsed.has(node.id)
-        ? html`<ul class=${entry.hops >= DEEP ? 'deep' : ''}>
+        ? html`<ul role="list" class=${entry.hops >= DEEP ? 'deep' : ''}>
             ${repeat(
               children,
               (child) => child.node.id,
@@ -204,6 +205,7 @@ const incompleteRouters = (entry: TreeNode): string[] => [
   ...entry.children.flatMap(incompleteRouters),
 ];
 
+/** Safari does not treat a list without markers as a list, unless its role is explicit. */
 export function renderList(ctx: ListContext, tree: MeshTree): TemplateResult {
   const partial = [
     ...(tree.root ? incompleteRouters(tree.root) : []),
@@ -211,7 +213,7 @@ export function renderList(ctx: ListContext, tree: MeshTree): TemplateResult {
   ];
   const unrouted = tree.unrouted.filter((node) => isVisible(ctx, node));
   return html`
-    ${tree.root && isVisible(ctx, tree.root.node) ? html`<ul class="tree">${branch(ctx, tree.root)}</ul>` : nothing}
+    ${tree.root && isVisible(ctx, tree.root.node) ? html`<ul role="list" class="tree">${branch(ctx, tree.root)}</ul>` : nothing}
     ${
       unrouted.length > 0
         ? html`<section>
@@ -224,7 +226,7 @@ export function renderList(ctx: ListContext, tree: MeshTree): TemplateResult {
                   </p>`
                 : nothing
             }
-            <ul class="flat">
+            <ul role="list" class="flat">
               ${repeat(
                 unrouted,
                 (node) => node.id,
@@ -325,7 +327,7 @@ export const listStyles = css`
   .main {
     /* Keeps a row that is scrolled to clear of the header of the dashboard and of the bar at the
        bottom of the card. */
-    scroll-margin: 72px 0 calc(var(--bar, 0px) + 16px);
+    scroll-margin: 72px 0;
   }
   .chevron {
     flex: 0 0 44px;

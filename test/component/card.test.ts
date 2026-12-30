@@ -500,7 +500,7 @@ describe('card', () => {
     await type('nothing like this');
     expect(query('.filters .result')?.textContent).toBe('0 of 3 devices');
     expect(query('.selection')?.textContent).toContain('No match');
-    expect(query<HTMLButtonElement>('.filters .show')?.disabled).toBe(true);
+    expect(query('.filters .show')?.getAttribute('aria-disabled')).toBe('true');
     await key(query('input'), 'Enter');
     expect(panel().open).toBe(true);
   });
@@ -710,7 +710,7 @@ describe('card', () => {
     // The only weak link belongs to an end device.
     const weak = query('[data-focus="f:weak"]') as HTMLButtonElement;
     expect(weak.textContent?.trim()).toBe('0 weak links');
-    expect(weak.disabled).toBe(true);
+    expect(weak.getAttribute('aria-disabled')).toBe('true');
     await press('[data-focus="filters-clear"]');
     expect(labels()).toHaveLength(4);
   });

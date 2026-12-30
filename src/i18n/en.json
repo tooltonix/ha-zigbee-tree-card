@@ -72,7 +72,7 @@
   "path_of": "Path to {name}",
   "clear": "Clear",
   "search_filter": "Search and filter",
-  "search": "Search name, area or model",
+  "search": "Name, area or model",
   "no_match": "No match",
   "next_match": "Next match",
   "active_one": "{count} active",
@@ -133,5 +133,10 @@
   "editor_thresholds": "Link quality thresholds",
   "editor_good": "Good from",
   "editor_weak": "Weak from",
-  "editor_language": "Language"
+  "editor_language": "Language",
+  "new_map": "New map: {count} devices",
+  "position": "{name}, {count} of {total}",
+  "is_match": "Search match",
+  "status": "Status",
+  "search_label": "Search"
 }

@@ -1,0 +1,75 @@
+sectionheader
+  heading "Zigbee mesh" [level=2]
+  text "Scanned Jan 15, 01:34 PM"
+  button "Problems" [hasPopup=dialog] (7 problems)
+  button "Scan" (Scan)
+  button "Search and filter" [hasPopup=dialog] (1 active)
+status [live=polite]
+  text "3 of 19 devices"
+status [live=polite]
+list
+  listitem [level=1]
+    button "Collapse Coordinator" [expanded]
+    button "Coordinator Coordinator." [hasPopup=dialog]
+    list
+      listitem [level=2]
+        button "Collapse Hallway repeater upstairs" [expanded]
+        button "Hallway repeater upstairs Router. Last seen 2 min. ago Link quality 88 , weak" [hasPopup=dialog]
+        list
+          listitem [level=3]
+            button "Collapse Garden shed socket" [expanded]
+            button "Unavailable. Garden shed socket Router. Last seen 2 min. ago No answer Link quality 24 , poor" [hasPopup=dialog]
+            list
+              listitem [level=4]
+                button "Unavailable. Guest room sensor End device. Last seen 12 min. ago Link quality 45 , weak" [hasPopup=dialog]
+              listitem [level=4]
+                button "Unavailable. Shed door contact End device. Last seen 12 min. ago Link quality 63 , weak" [hasPopup=dialog]
+          listitem [level=3]
+            button "Bathroom climate sensor with a very long name End device. Battery 18% Last seen 40 min. ago Link quality 41 , weak" [hasPopup=dialog]
+          listitem [level=3]
+            button "Bedroom window contact End device. Battery 100% Last seen 12 min. ago Link quality 96 , weak" [hasPopup=dialog]
+          listitem [level=3]
+            button "Cellar climate sensor End device. Battery 66% Last seen 12 min. ago Link quality 35 , weak" [hasPopup=dialog]
+      listitem [level=2]
+        button "Collapse Kitchen cabinet plug" [expanded]
+        button "Kitchen cabinet plug Router. Last seen 2 min. ago Link quality 141 , good" [hasPopup=dialog]
+        list
+          listitem [level=3]
+            button "Collapse Christmas tree" [expanded]
+            button "Christmas tree Router. Last seen 2 min. ago Link quality 163 , good" [hasPopup=dialog]
+            list
+              listitem [level=4]
+                button "Search match. Kitchen thermostat End device. Battery 58% Last seen 12 min. ago Link quality 170 , good" [hasPopup=dialog]
+          listitem [level=3]
+            button "Kitchen window contact End device. Battery 92% Last seen 12 min. ago Link quality 110 , good" [hasPopup=dialog]
+          listitem [level=3]
+            button "Utility room sensor End device. Battery 55% Last seen 12 min. ago Link quality 19 , poor" [hasPopup=dialog]
+      listitem [level=2]
+        button "Collapse Living room plug" [expanded]
+        button "Living room plug Router. Last seen 2 min. ago Link quality 182 , good" [hasPopup=dialog]
+        list
+          listitem [level=3]
+            button "Collapse Office desk plug" [expanded]
+            button "Office desk plug Router. Last seen 2 min. ago Link quality 120 , good" [hasPopup=dialog]
+            list
+              listitem [level=4]
+                button "Not seen for a long time. Attic sensor End device. Battery 9% Last seen 4 days ago Link quality 52 , weak" [hasPopup=dialog]
+              listitem [level=4]
+                button "Office climate sensor End device. Battery 71% Last seen 12 min. ago Link quality 133 , good" [hasPopup=dialog]
+          listitem [level=3]
+            button "Search match. Living room thermostat left End device. Battery 87% Last seen 12 min. ago Link quality 156 , good" [hasPopup=dialog]
+          listitem [level=3]
+            button "Search match. Living room thermostat right End device. Battery 64% Last seen 12 min. ago Link quality 74 , weak" [hasPopup=dialog]
+heading "No route reported" [level=3]
+paragraph
+  text "The scan found no usable link for these devices. They may still be working."
+list
+  listitem [level=1]
+    button "Basement button End device. Battery 33% Last seen 9 hr. ago Link quality – , unknown" [hasPopup=dialog]
+text "Router positions are estimated from link quality."
+text "Path to Kitchen thermostat"
+text "1"
+text "/"
+text "3"
+button "Next match"
+button "Clear"

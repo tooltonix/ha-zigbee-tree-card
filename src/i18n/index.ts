@@ -12,7 +12,10 @@ const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
 export interface Localizer {
+  /** For sorting and numbers. */
   locale: string;
+  /** The language of the texts: English if there is no translation. */
+  language: string;
   t(key: Key, params?: Params): string;
   plural(
     key:
@@ -43,17 +46,19 @@ function usable(language: string): string {
 }
 
 /** `timeFormat` is the Home Assistant profile setting: "12", "24" or anything else. */
-export function localizer(language: string, timeFormat?: string): Localizer {
-  const locale = usable(language);
+export function localizer(wanted: string, timeFormat?: string): Localizer {
+  const locale = usable(wanted);
   const table = TABLES[locale.split('-')[0] as string];
+  // Dates and relative times contain words, so they use the language of the texts.
+  const language = table ? locale : 'en';
   const t = (key: string, params: Params = {}): string =>
     (table?.[key] ?? TABLES.en?.[key] ?? key).replace(/\{(\w+)\}/g, (match, name: string) =>
       String(params[name] ?? match),
     );
   const numbers = new Intl.NumberFormat(locale);
   const percents = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 });
-  const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto', style: 'short' });
-  const dates = new Intl.DateTimeFormat(locale, {
+  const relative = new Intl.RelativeTimeFormat(language, { numeric: 'auto', style: 'short' });
+  const dates = new Intl.DateTimeFormat(language, {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
@@ -61,10 +66,11 @@ export function localizer(language: string, timeFormat?: string): Localizer {
     ...(timeFormat === '12' ? { hour12: true } : {}),
     ...(timeFormat === '24' ? { hourCycle: 'h23' as const } : {}),
   });
-  const lists = new Intl.ListFormat(locale);
-  const plurals = new Intl.PluralRules(locale);
+  const lists = new Intl.ListFormat(language);
+  const plurals = new Intl.PluralRules(language);
   return {
     locale,
+    language,
     t,
     plural: (key, count, params) =>
       t(`${key}_${plurals.select(count) === 'one' ? 'one' : 'other'}`, {

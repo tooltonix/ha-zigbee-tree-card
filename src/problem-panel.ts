@@ -29,7 +29,7 @@ export function explain(i18n: Localizer, cause: Cause): string {
 }
 
 function affected(ctx: ProblemContext, findings: Finding[]): TemplateResult {
-  return html`<ul class="affected">
+  return html`<ul role="list" class="affected">
     ${findings.map(
       ({ device: { node }, causes }) => html`<li>
         <button type="button" data-focus="p:${node.id}" @click=${() => ctx.showDevice(node.id)}>

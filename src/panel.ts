@@ -7,7 +7,10 @@ export interface PanelContext {
   i18n: Localizer;
   /** How many devices the search, the filters or the open problem leave. */
   left: number;
-  total: number;
+  /** The same as text. */
+  result: string;
+  /** What a screen reader hears after an action. */
+  announcement: string;
   clear(): void;
   close(): void;
   /** Closes the panel and leads to the devices. */
@@ -24,11 +27,15 @@ export function renderPanel(
   body: TemplateResult,
 ): TemplateResult {
   const { i18n } = ctx;
-  const { t, number } = i18n;
+  const { t } = i18n;
   return html`<div class="surface">
     <div class="head">
       <h2 class="heading" id="${name}-title" tabindex="-1">${title}</h2>
-      <button type="button" class="close" aria-label=${t('close')} @click=${ctx.close}>
+      <button
+        type="button"
+        class="close"
+        data-focus="${name}-close"
+        aria-label=${t('close')} @click=${ctx.close}>
         <ha-icon icon="mdi:close" aria-hidden="true"></ha-icon>
       </button>
     </div>
@@ -36,14 +43,18 @@ export function renderPanel(
       ${note === null ? nothing : html`<p class="note">${note}</p>`} ${body}
     </div>
     <div class="foot">
-      <div class="result" role="status">${t('filtered', {
-        count: number(ctx.left),
-        total: number(ctx.total),
-      })}</div>
+      <div class="sr" role="status">${ctx.announcement}</div>
+      <div class="result">${ctx.result}</div>
       <button type="button" class="reset" data-focus="${name}-clear" @click=${ctx.clear}>
         ${t('clear')}
       </button>
-      <button type="button" class="show" ?disabled=${ctx.left === 0} @click=${ctx.show}>
+      <button
+        type="button"
+        class="show"
+        data-focus="${name}-show"
+        aria-disabled=${ctx.left === 0 ? 'true' : nothing}
+        @click=${() => ctx.left === 0 || ctx.show()}
+      >
         ${i18n.plural('show_devices', ctx.left)}
       </button>
     </div>
@@ -154,7 +165,7 @@ export const panelStyles = css`
     border-radius: 22px;
     background: color-mix(in srgb, var(--primary-color, #03a9f4) 16%, transparent);
   }
-  .show:disabled {
+  .show[aria-disabled='true'] {
     opacity: 0.5;
     cursor: default;
   }

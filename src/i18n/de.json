@@ -133,5 +133,10 @@
   "editor_thresholds": "Schwellen für die Verbindungsqualität",
   "editor_good": "Gut ab",
   "editor_weak": "Schwach ab",
-  "editor_language": "Sprache"
+  "editor_language": "Sprache",
+  "new_map": "Neue Netzwerkkarte: {count} Geräte",
+  "position": "{name}, {count} von {total}",
+  "is_match": "Suchtreffer",
+  "status": "Status",
+  "search_label": "Suche"
 }

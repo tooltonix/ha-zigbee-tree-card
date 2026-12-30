@@ -1,0 +1,40 @@
+dialog "Shed door contact" [modal]
+  heading "Shed door contact" [level=2]
+  text "End device"
+  button "Close"
+  text "Probably because of Garden shed socket, which is unavailable too. Check that device first."
+  DescriptionList
+    term
+      text "Status"
+    definition
+      text "Unavailable"
+    term
+      text "Area"
+    definition
+      text "Shed"
+    term
+      text "Model"
+    definition
+      text "Invented Sensor"
+    term
+      text "Connected through"
+    definition
+      text "Garden shed socket"
+    term
+      text "Hops"
+    definition
+      text "3"
+    term
+      text "Link quality"
+    definition
+      text "63 (weak)"
+    term
+      text "Battery"
+    definition
+      text "last 47%, 1 hr. ago"
+    term
+      text "Last seen"
+    definition
+      text "12 min. ago (Jan 15, 01:48 PM)"
+  button "More info"
+  button "Device page"
