@@ -106,11 +106,11 @@ const e = (n: number, name: string, parent: number, lqi: number, battery: number
 const HOME: Device[] = [
   { n: 0, name: 'Coordinator', type: 'coordinator' },
   r(1, 'Living room plug', 0, 182),
-  r(2, 'Kitchen cabinet plug', 0, 141),
-  r(3, 'Hallway repeater upstairs', 0, 88),
+  r(2, 'Laundry plug', 0, 141),
+  r(3, 'Conservatory repeater', 0, 88),
   r(4, 'Office desk plug', 1, 120),
   r(5, 'Garden shed socket', 3, 24, { failed: true }),
-  r(6, 'Christmas tree', 2, 163),
+  r(6, 'Workshop light', 2, 163),
   e(7, 'Living room thermostat left', 1, 156, 87),
   e(8, 'Living room thermostat right', 1, 74, 64),
   e(9, 'Bedroom window contact', 3, 96, 100),
@@ -128,7 +128,7 @@ const HOME: Device[] = [
 
 /** Domain and device class of the main entity. */
 function entityFor({ name, type }: Device): [string, string?] {
-  if (name.includes('tree')) return ['light'];
+  if (name.includes('light')) return ['light'];
   if (type === 'router') return ['switch'];
   if (name.includes('thermostat')) return ['climate'];
   if (name.includes('window')) return ['binary_sensor', 'window'];

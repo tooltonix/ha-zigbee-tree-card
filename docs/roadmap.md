@@ -57,6 +57,15 @@ Each version is usable on its own. Version 1.0 covers the [reference card](compa
 - [x] Audit against every criterion of WCAG 2.2 A and AA, in all states of the card
 - [x] Fix what the audit finds, with tests that run in CI
 
+## Default catalog
+
+The Marketplace takes its list from [hacs/default](https://github.com/hacs/default). The application comes before 1.0, because its review can take months.
+
+- [x] Bring code, documentation and project files up to the requirements
+- [ ] Release a version with these changes, after a successful check with `hacs/action`
+- [ ] Apply for the default catalog
+- [ ] After the card is accepted, the installation gets simpler, because adding it as a custom repository is no longer needed, and neither is a GitHub account. Remove those steps from the README; searching in the Marketplace is enough.
+
 The next milestones have no version number yet, so that smaller releases fit in between.
 
 ## Big screen
@@ -86,7 +95,6 @@ The next milestones have no version number yet, so that smaller releases fit in 
 - [ ] No open accessibility or usability requirement without a documented reason
 - [ ] Two weeks of use at home, replacing the original card
 - [ ] Feedback from at least three other installations, one of them with ZHA
-- [ ] Submission to the default catalog
 
 ## Later
 

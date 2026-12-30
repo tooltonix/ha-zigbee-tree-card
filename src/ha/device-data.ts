@@ -1,3 +1,4 @@
+import { instant } from '../model/time';
 import type { HassDevice, HassEntity, HomeAssistant, RegistryEntry } from './types';
 
 export type DeviceKind =
@@ -141,10 +142,7 @@ const number = (state: string): number | null => {
 };
 
 /** Accepts ISO strings and epoch milliseconds. */
-function time(state: string): number | null {
-  const value = number(state) ?? Date.parse(state);
-  return Number.isFinite(value) && value > 0 ? value : null;
-}
+const time = (state: string): number | null => instant(number(state) ?? Date.parse(state));
 
 function read(
   entries: RegistryEntry[],

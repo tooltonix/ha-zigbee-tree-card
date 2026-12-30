@@ -1,5 +1,7 @@
 # Contributing
 
+Everyone who takes part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+
 ## Workflow
 
 1. Open an issue first for anything larger than a small fix.
@@ -18,6 +20,8 @@ Changes in behaviour update [docs/spec.md](docs/spec.md) in the same pull reques
 ## Repository rules
 
 The ruleset `protect-main` requires a pull request and three green checks: `check`, `e2e (2026.11)` and `e2e (2026.12)`. The names contain the Home Assistant versions of the test matrix. Whoever changes the matrix also changes the ruleset, otherwise pull requests wait for a check that never runs.
+
+The Marketplace check (`validate`) also runs on pull requests, but not for forks: it looks for the card in the releases of the repository, and a fork has none.
 
 GitHub does not start CI for pull requests that a workflow opened. Push a commit to the release pull request to start it.
 

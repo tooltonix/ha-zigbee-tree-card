@@ -84,6 +84,20 @@ describe('Zigbee2MQTT source', () => {
     expect(map?.links).toEqual([{ source: '0x3', target: '0x4', lqi: null, relationship: 'none' }]);
   });
 
+  it('TREE-5: ignores a time that no calendar has and a type that is not one', () => {
+    const map = parseMapSensor('unknown', {
+      nodes: [
+        { id: '0x1', name: 'Late', type: 'Router', last_seen: 1e20 },
+        { id: '0x2', name: 'Odd', type: 'constructor', last_seen: 5 },
+      ],
+      links: [],
+    });
+    expect(map?.nodes.map(({ type, lastSeen }) => [type, lastSeen])).toEqual([
+      ['router', null],
+      ['end_device', 5],
+    ]);
+  });
+
   it('MAP-10: marks a router that lists a neighbour twice', () => {
     const link = (source: string, target: string) => ({ source, target, lqi: 90, relationship: 2 });
     const nodes = ['0x1', '0x2', '0x3'].map((id) => ({ id, name: id, type: 'Router' }));

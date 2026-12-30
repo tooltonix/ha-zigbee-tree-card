@@ -122,7 +122,7 @@
   "no_map_scan": "Tippe oben rechts auf den Knopf „Scannen“, um eine zu erstellen. Das Netz kann dabei bis zu zwei Minuten langsamer reagieren.",
   "no_map_wait": "Sie erscheint hier nach dem nächsten Scan.",
   "no_entity": "Die Entität {entity} wurde nicht gefunden. Prüfe die Einstellungen dieser Karte.",
-  "need_package": "Ohne Administratorrechte brauchst du hier das Zusatzpaket aus examples/network-map.yaml. Ein Administrator kann es einrichten.",
+  "need_package": "Ohne Administratorrechte brauchst du hier das Zusatzpaket aus examples/network_map.yaml. Ein Administrator kann es einrichten.",
   "editor_entity": "Sensor mit der Netzwerkkarte",
   "editor_scan_button": "Taster für den Scan",
   "editor_title": "Titel",

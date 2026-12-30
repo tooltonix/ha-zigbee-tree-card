@@ -1,18 +1,20 @@
-<img src="docs/images/logo.png" width="96" alt="">
+<img src="docs/images/logo.png" width="96" alt="Logo of Zigbee Tree Card: a leaf with the veins of a mesh">
 
 # Zigbee Tree Card
 
-Your Zigbee mesh on a Home Assistant dashboard, as a compact list for the phone.
+Your Zigbee2MQTT mesh on a Home Assistant dashboard, as a compact list for the phone.
 
-> **Status:** early. Version 0.5 shows the list, explains problems and has search and filters, each in its own panel. The Tree and Radial layouts come later, see the [roadmap](docs/roadmap.md).
+It is for everyone who runs Zigbee2MQTT and wants to know which device connects through which router, and why one of them keeps dropping out. A drawn map gets hard to read beyond about 20 devices. A list with one row per device does not.
 
 **[Try the demo](https://tooltonix.github.io/ha-zigbee-tree-card/)** (all devices in it are invented)
+
+> **Status:** early, version 0.x. The list, the diagnosis of problems, search and filters work. **Planned, not available yet:** ZHA, and a drawn tree and a radial layout for large screens. See the [roadmap](docs/roadmap.md).
 
 ## What it shows
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/list-dark.png">
-  <img src="docs/images/list-light.png" width="560" alt="The card: an indented list of routers and devices with last seen, battery level and link quality. One device without a reported route is listed below.">
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/images/list-dark.png">
+  <img src="docs/images/list-light.png" width="560" alt="The card: an indented list of routers and devices with last seen, battery level and link quality. Round buttons for problems, scan and filters are at the top. One device without a reported route is listed below.">
 </picture>
 
 - Which router each device connects through. You can collapse and expand branches.
@@ -20,10 +22,24 @@ Your Zigbee mesh on a Home Assistant dashboard, as a compact list for the phone.
 - Link quality as a number and as bars.
 - When each device was last seen, and the battery level of battery devices.
 - A warning for devices that are unavailable or not seen for a long time.
-- A panel with the problems, such as unavailable devices, poor links and low batteries. Tap an entry to see the devices, with the likely cause and a next step. The tree then shows only these devices.
-- A panel with search by name, area or model, and filters for routers, end devices, weak links, most hops, area and kind of device.
 - Routers that did not answer the scan, or only in part.
 - Devices without a usable link, under **No route reported**.
+
+### Problems and filters
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/images/problems-dark.png">
+  <img src="docs/images/problems-light.png" width="300" alt="The panel with problems: one unavailable plug with its likely cause and the two devices behind it, and five more kinds of problems.">
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/images/filters-dark.png">
+  <img src="docs/images/filters-light.png" width="300" alt="The panel with search and filters: a search field, areas, device types, routers, end devices, weak links and most hops. Weak links are chosen, which leaves 10 of 19 devices.">
+</picture>
+
+- **Problems**, such as unavailable devices, poor links and low batteries. Tap an entry to see the devices, with the likely cause and a next step. The tree then shows only these devices.
+- **Search** by name, area or model, and **filters** for routers, end devices, weak links, most hops, area and kind of device.
+
+### Details
 
 Tap a device to see its path to the coordinator, its area, model and values, and the likely cause of a problem. From there you can open its entity or, as an administrator, its device page. The card is available in English and German.
 
@@ -33,18 +49,33 @@ The card never controls, pairs, renames or removes devices.
 
 - Home Assistant 2026.11 or newer.
 - Zigbee2MQTT, connected to Home Assistant through the MQTT integration.
-- For battery levels and the details dialog: the Home Assistant integration (discovery) must be on in Zigbee2MQTT.
+- For icons, battery levels, areas, models and warnings about unavailable devices: the Home Assistant integration (discovery) must be on in Zigbee2MQTT.
 
-ZHA is not supported yet.
+ZHA, deCONZ, Thread and Z-Wave are not supported.
 
+<!-- ha-marketplace:exclude-start -->
 ## Installation
 
-### With HACS (the Marketplace)
+### From the Marketplace
 
-1. Open HACS (the Marketplace) in Home Assistant.
-2. Add `https://github.com/tooltonix/ha-zigbee-tree-card` as a custom repository of type **Dashboard**.
-3. Download **Zigbee Tree Card**.
-4. Reload the browser page.
+The Marketplace is built into Home Assistant since version 2026.11 and replaces HACS. You need administrator rights.
+
+1. Go to **Settings > Marketplace** and search for **Zigbee Tree Card**. If it is not listed, add it from its link as described below.
+2. Open it and choose **Install**.
+3. Reload the browser page.
+
+New versions appear under **Settings > Updates**.
+
+**Not listed?** The card is not in the default catalog yet. Add it from its link, which needs a GitHub account:
+
+[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=tooltonix&repository=ha-zigbee-tree-card&category=plugin)
+
+Or by hand:
+
+1. Go to **Settings > Marketplace** and choose **Add from link**.
+2. Enter `https://github.com/tooltonix/ha-zigbee-tree-card` and the type **Dashboard**. Connect your GitHub account if you are asked to.
+
+Then install it as above.
 
 ### Manual
 
@@ -53,6 +84,9 @@ ZHA is not supported yet.
 3. Go to **Settings > Dashboards**, open the menu and choose **Resources**.
 4. Add `/local/zigbee-tree-card.js` as a **JavaScript module**.
 5. Reload the browser page.
+
+To update, replace the file and clear the browser cache.
+<!-- ha-marketplace:exclude-end -->
 
 ## Add the card
 
@@ -68,7 +102,7 @@ As an administrator you need nothing else. Press the **Scan** button (the circul
 
 Users without administrator rights cannot receive the map from Zigbee2MQTT. The optional map package stores it in a sensor that all users can read. All devices then show the same map. The package adds a sensor, a button and an automation.
 
-1. Copy [examples/network-map.yaml](examples/network-map.yaml) to `/config/packages/`. If your Zigbee2MQTT base topic is not `zigbee2mqtt`, change both topics in the file.
+1. Copy [examples/network_map.yaml](examples/network_map.yaml) to `/config/packages/` and keep its name. If your Zigbee2MQTT base topic is not `zigbee2mqtt`, change both topics in the file.
 2. Enable packages in `configuration.yaml`, if you have not done so:
 
    ```yaml
@@ -92,6 +126,8 @@ Users without administrator rights cannot receive the map from Zigbee2MQTT. The 
 
 Read-only users see the map but cannot start a scan.
 
+To remove the package, delete the file and the lines from steps 2 and 3, then restart Home Assistant.
+
 ## Options
 
 No option is required. You can also set these in the visual editor.
@@ -107,7 +143,7 @@ No option is required. You can also set these in the visual editor.
 | `battery_low` | `20` | Percentage up to which a battery counts as low |
 | `thresholds.good` | `100` | Link quality from which a link is good |
 | `thresholds.weak` | `30` | Link quality from which a link is weak. Below it is poor. Must be lower than `good`. |
-| `language` | from Home Assistant | `en` or `de` |
+| `language` | from Home Assistant | `en` or `de`. Other languages use English texts. |
 
 Example:
 
@@ -140,7 +176,7 @@ The card never starts a scan on its own. Only the **Scan** button does. During a
 **No map appears.**
 
 - Without the map package, only administrators can see a map, and only after a scan in that browser.
-- With the package, press **Scan** once. Check that packages are enabled and that you restarted Home Assistant.
+- With the package, press **Scan** once. Check that packages are enabled, that the file is called `network_map.yaml` (a hyphen is not allowed) and that you restarted Home Assistant.
 - Check `base_topic` and the two topics in the package file.
 - If you renamed the sensor, set `entity`.
 
@@ -172,7 +208,9 @@ If something does not work for you, for example with a screen reader, with large
 
 ## Privacy
 
-The map contains the names and addresses of your devices. Do not post the map, the sensor's attributes or unedited screenshots publicly. With the map package, every user of your Home Assistant can read the map. The card makes no requests to third parties.
+- The card makes no requests to third parties, has no telemetry and loads nothing from the internet.
+- The map contains the names and addresses of your devices. Without the map package, it stays in the storage of your browser. With the package, it is stored in Home Assistant, and every user can read it.
+- Do not post the map, the sensor's attributes or unedited screenshots publicly.
 
 ## Documentation
 
@@ -190,4 +228,6 @@ The map contains the names and addresses of your devices. Do not post the map, t
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The card contains [Lit](https://lit.dev), which has the BSD 3-Clause License.
+
+This is an unofficial project. It is not affiliated with or endorsed by the Connectivity Standards Alliance. Zigbee is a trademark of the Connectivity Standards Alliance.

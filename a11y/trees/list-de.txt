@@ -11,8 +11,8 @@ list
     button "Coordinator Koordinator." [hasPopup=dialog]
     list
       listitem [level=2]
-        button "Hallway repeater upstairs zuklappen" [expanded]
-        button "Hallway repeater upstairs Router. Zuletzt gesehen vor 2 Min. Verbindungsqualität 88 , schwach" [hasPopup=dialog]
+        button "Conservatory repeater zuklappen" [expanded]
+        button "Conservatory repeater Router. Zuletzt gesehen vor 2 Min. Verbindungsqualität 88 , schwach" [hasPopup=dialog]
         list
           listitem [level=3]
             button "Garden shed socket zuklappen" [expanded]
@@ -29,12 +29,12 @@ list
           listitem [level=3]
             button "Cellar climate sensor Endgerät. Batterie 66 % Zuletzt gesehen vor 12 Min. Verbindungsqualität 35 , schwach" [hasPopup=dialog]
       listitem [level=2]
-        button "Kitchen cabinet plug zuklappen" [expanded]
-        button "Kitchen cabinet plug Router. Zuletzt gesehen vor 2 Min. Verbindungsqualität 141 , gut" [hasPopup=dialog]
+        button "Laundry plug zuklappen" [expanded]
+        button "Laundry plug Router. Zuletzt gesehen vor 2 Min. Verbindungsqualität 141 , gut" [hasPopup=dialog]
         list
           listitem [level=3]
-            button "Christmas tree zuklappen" [expanded]
-            button "Christmas tree Router. Zuletzt gesehen vor 2 Min. Verbindungsqualität 163 , gut" [hasPopup=dialog]
+            button "Workshop light zuklappen" [expanded]
+            button "Workshop light Router. Zuletzt gesehen vor 2 Min. Verbindungsqualität 163 , gut" [hasPopup=dialog]
             list
               listitem [level=4]
                 button "Kitchen thermostat Endgerät. Batterie 58 % Zuletzt gesehen vor 12 Min. Verbindungsqualität 170 , gut" [hasPopup=dialog]
