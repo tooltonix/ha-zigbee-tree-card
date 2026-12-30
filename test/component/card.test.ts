@@ -368,6 +368,21 @@ describe('card', () => {
     expect(dialog.open).toBe(false);
   });
 
+  it('A11Y-9 stays open if it was reopened right after closing', async () => {
+    await mount(fakeHass().hass);
+    const dialog = await openDetails('0x01');
+    // The browser reports the closing later.
+    const closed = new Promise((resolve) =>
+      dialog.addEventListener('close', resolve, { once: true }),
+    );
+    dialog.close();
+    query('[data-focus="m:0x01"]')?.click();
+    await card.updateComplete;
+    await closed;
+    await settle();
+    expect(dialog.open).toBe(true);
+  });
+
   it('DET-1 opens the device page and collapses the branch', async () => {
     await mount(fakeHass({ user: { is_admin: true } }).hass);
     const before = location.href;
@@ -500,7 +515,10 @@ describe('card', () => {
     await type('nothing like this');
     expect(query('.filters .result')?.textContent).toBe('0 of 3 devices');
     expect(query('.selection')?.textContent).toContain('No match');
-    expect(query('.filters .show')?.getAttribute('aria-disabled')).toBe('true');
+    const show = query('.filters .show') as HTMLElement;
+    expect(show.getAttribute('aria-disabled')).toBe('true');
+    // A11Y-8: a faded button would fade its focus outline too.
+    expect(getComputedStyle(show).opacity).toBe('1');
     await key(query('input'), 'Enter');
     expect(panel().open).toBe(true);
   });
@@ -711,6 +729,7 @@ describe('card', () => {
     const weak = query('[data-focus="f:weak"]') as HTMLButtonElement;
     expect(weak.textContent?.trim()).toBe('0 weak links');
     expect(weak.getAttribute('aria-disabled')).toBe('true');
+    expect(getComputedStyle(weak).opacity).toBe('1');
     await press('[data-focus="filters-clear"]');
     expect(labels()).toHaveLength(4);
   });
