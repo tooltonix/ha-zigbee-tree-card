@@ -56,6 +56,14 @@ for (const [size, viewport] of Object.entries({
       await page.setViewportSize(viewport);
       for (const name of ['list', 'long names'] as const) {
         await enter(page, name);
+        // Home Assistant has a header on top of the scrolling page.
+        await page.evaluate(() => {
+          const header = document.createElement('div');
+          header.style.cssText =
+            'position:fixed;inset:0 0 auto;height:56px;z-index:4;background:#fff';
+          document.body.append(header);
+          document.body.style.paddingTop = '56px';
+        });
         const hidden = (await tabThrough(page, key)).filter(({ hidden }) => hidden);
         expect(hidden.map(({ name, hidden }) => `${name}: ${hidden}`)).toEqual([]);
       }
@@ -117,6 +125,19 @@ test('A11Y-9: every way to close a dialog leads back to its button', async ({ pa
   }
 });
 
+test('A11Y-9: a press that begins inside a dialog does not close it', async ({ page }) => {
+  const card = await enter(page, 'details');
+  const box = await card.locator('dialog.details').boundingBox();
+  if (!box) throw new Error('not visible');
+  await page.mouse.move(box.x + 40, box.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(10, 10);
+  await page.mouse.up();
+  await expect(card.locator('dialog.details')).toBeVisible();
+  await near(page);
+  await expect(card.locator('dialog.details')).toBeHidden();
+});
+
 test('A11Y-9: closing a panel keeps what was entered', async ({ page }) => {
   const card = await enter(page, 'filter panel');
   await card.locator('input').fill('left');
@@ -155,18 +176,48 @@ test.describe('A11Y-6: the focus is never lost', () => {
 
   test('a device that a new map no longer contains', async ({ page }) => {
     const card = await enter(page, 'list');
-    await card.locator('button.main').nth(3).focus();
+    const row = card.locator('button.main').nth(3);
+    const before = await row.evaluate((element) => {
+      const stops = [...(element.getRootNode() as ShadowRoot).querySelectorAll('[data-focus]')];
+      return stops
+        .slice(0, stops.indexOf(element))
+        .map((stop) => stop.getAttribute('data-focus'))
+        .filter((key) => key?.slice(2) !== element.getAttribute('data-focus')?.slice(2))
+        .at(-1);
+    });
+    await row.focus();
     const { nodes, ...map } = await getMap<{ nodes: { id: string }[] }>(card);
     const id = (await name(page))?.slice(2);
     await setMap(card, { ...map, nodes: nodes.filter((node) => node.id !== id) });
-    expect(await name(page)).not.toBeNull();
+    // The row before it.
+    expect(await name(page)).toBe(before);
+  });
+
+  test('a device that disappears while its details are open', async ({ page }) => {
+    const card = await enter(page, 'list');
+    await card.locator('button.main').nth(3).focus();
+    const id = (await name(page))?.slice(2);
+    await page.keyboard.press('Enter');
+    await expect(card.locator('dialog.details')).toBeVisible();
+    const { nodes, ...map } = await getMap<{ nodes: { id: string }[] }>(card);
+    await setMap(card, { ...map, nodes: nodes.filter((node) => node.id !== id) });
+    await expect(card.locator('dialog.details')).toBeHidden();
+    expect(await name(page)).toMatch(/^[mt]:/);
+  });
+
+  test('Esc in the bar', async ({ page }) => {
+    const card = await enter(page, 'filter');
+    await card.locator('.selection [data-focus=clear]').focus();
+    await page.keyboard.press('Escape');
+    await expect(card.locator('.selection')).toHaveCount(0);
+    expect(await name(page)).toBe('open-filters');
   });
 
   test('a scan button that goes away', async ({ page }) => {
     const card = await enter(page, 'list');
     await card.locator('.scan').focus();
     await change(card, (element) => element.setConfig({ show_scan: false }));
-    expect(await name(page)).not.toBeNull();
+    expect(await name(page)).toBe('open-problems');
   });
 
   test('collapsing the branch from the details', async ({ page }) => {

@@ -50,7 +50,7 @@ axe finds only part of the problems. Each requirement (A11Y-*, USE-*) therefore 
 
 **What the checks must not depend on:** the check by hand is done by whoever makes the change, a person or an AI agent, in a normal browser. No step needs a second person, a real phone or a real screen reader. What can only be checked that way is listed as "not verifiable" in accessibility.md. It is never assumed to work.
 
-**Files:** `a11y/states.ts` brings the demo page into every state. A new state goes there, and all checks include it. `a11y/trees/` holds the accessibility trees. After an intended change, run `npm run test:a11y -- --update-snapshots` and read the difference like code.
+**Files:** `a11y/states.ts` brings the demo page into every state. A new state goes there, and the checks with axe, for contrast and for text that is cut off or overlaps include it. The checks of focus and accessibility tree name their states. `a11y/trees/` holds the accessibility trees. After an intended change, run `npm run test:a11y -- --update-snapshots` and read the difference like code.
 
 **No simulated screen reader:** Guidepup's virtual screen reader was considered (maintained, MIT licence). It interprets the page with its own rules, and its support for shadow DOM is only days old. The checks read the accessibility tree of the browser instead, which real screen readers use too, and record what live regions announce.
 

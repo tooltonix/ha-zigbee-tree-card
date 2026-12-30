@@ -425,7 +425,7 @@ describe('card', () => {
       const dialog = await openDetails(id);
       dialog.close();
       // The event arrives after a real task, which fake timers do not cover.
-      await vi.waitFor(() => expect(dialog.childElementCount).toBe(0));
+      await vi.waitFor(() => expect(dialog.querySelector('.sheet')).toBeNull());
     };
     await select('0x02');
     expect(names('.row.path')).toEqual(['Coordinator', 'Plug', EVIL]);

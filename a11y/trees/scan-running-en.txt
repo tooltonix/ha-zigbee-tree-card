@@ -6,7 +6,6 @@ sectionheader
   button "Search and filter" [hasPopup=dialog] (Search and filter)
 status [live=polite]
   text "Scanning …"
-status [live=polite]
 list
   listitem [level=1]
     button "Collapse Coordinator" [expanded]

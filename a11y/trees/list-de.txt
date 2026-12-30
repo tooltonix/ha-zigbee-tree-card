@@ -5,7 +5,6 @@ sectionheader
   button "Scannen" (Scannen)
   button "Suchen und filtern" [hasPopup=dialog] (Suchen und filtern)
 status [live=polite]
-status [live=polite]
 list
   listitem [level=1]
     button "Coordinator zuklappen" [expanded]

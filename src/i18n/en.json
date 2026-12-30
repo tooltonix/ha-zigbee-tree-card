@@ -147,6 +147,7 @@
   "config_wildcards": "\"{key}\" must not contain the MQTT wildcards + or #.",
   "config_empty": "\"{key}\" must not be empty.",
   "config_boolean": "\"{key}\" must be true or false.",
-  "config_thresholds": "\"{key}\" must contain \"good\" and \"weak\".",
-  "config_order": "\"thresholds.weak\" must be lower than \"thresholds.good\"."
+  "config_thresholds": "\"{key}\" must be a mapping, for example with \"good\" and \"weak\".",
+  "config_order": "\"thresholds.weak\" must be lower than \"thresholds.good\".",
+  "first_scan": "The map appears here when the scan is done. This can take up to three minutes."
 }

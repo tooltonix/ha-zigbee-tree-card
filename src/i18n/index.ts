@@ -58,13 +58,17 @@ export function localizer(wanted: string, timeFormat?: string): Localizer {
   const numbers = new Intl.NumberFormat(locale);
   const percents = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 });
   const relative = new Intl.RelativeTimeFormat(language, { numeric: 'auto', style: 'short' });
+  // The language of the user decides about 12 or 24 hours, even without a translation.
+  const hourCycle =
+    timeFormat === '24'
+      ? 'h23'
+      : new Intl.DateTimeFormat(locale, { hour: 'numeric' }).resolvedOptions().hourCycle;
   const dates = new Intl.DateTimeFormat(language, {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
     minute: '2-digit',
-    ...(timeFormat === '12' ? { hour12: true } : {}),
-    ...(timeFormat === '24' ? { hourCycle: 'h23' as const } : {}),
+    ...(timeFormat === '12' ? { hour12: true } : { hourCycle }),
   });
   const lists = new Intl.ListFormat(language);
   const plurals = new Intl.PluralRules(language);

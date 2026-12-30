@@ -44,7 +44,7 @@ import {
 import type { MeshTree, NetworkMap } from './model/types';
 import { type PanelContext, type PanelName, panelStyles } from './panel';
 import { explain, problemStyles, renderProblems } from './problem-panel';
-import { Scan } from './scan';
+import { Scan, type ScanStatus } from './scan';
 import { LiveSource, loadCachedMap, requestScan } from './sources/z2m-live';
 import { parseMapSensor } from './sources/zigbee2mqtt';
 
@@ -82,6 +82,8 @@ export class ZigbeeTreeCard extends LitElement {
   private jump: ReturnType<typeof setTimeout> | undefined;
   /** What a screen reader hears. Only actions and scans set it, never live values. */
   private announcement = '';
+  /** The state of the scan that was announced last. */
+  private heard: ScanStatus = 'idle';
   private silence: ReturnType<typeof setTimeout> | undefined;
   private typing: ReturnType<typeof setTimeout> | undefined;
   /** Derived from the map, the live values, the filters and the search. */
@@ -164,6 +166,7 @@ export class ZigbeeTreeCard extends LitElement {
     this.announcement = '';
     this.stopLive();
     this.scan.reset();
+    this.heard = 'idle';
     void this.registryEvents?.then((unsubscribe) => unsubscribe?.());
     this.registryEvents = undefined;
     this.registryRequested = false;
@@ -267,7 +270,7 @@ export class ZigbeeTreeCard extends LitElement {
     source.start().catch(() => {
       if (this.live !== source) return;
       this.liveError = true;
-      this.changed();
+      this.say(this.i18n.t('live_error'));
     });
   }
 
@@ -299,7 +302,11 @@ export class ZigbeeTreeCard extends LitElement {
     this.map = mode === 'sensor' ? this.readSensor() : this.liveMap;
 
     const known = this.map?.nodes.some(({ id }) => id === this.selected);
-    if (!known) this.detailsOpen = false;
+    if (!known) {
+      // Closing returns the focus to the row, which is gone too.
+      if (this.detailsOpen) this.rememberFocus(`m:${this.selected}`);
+      this.detailsOpen = false;
+    }
     // Without a map the selection waits: the sensor may only be unavailable for a moment.
     if (this.map && !known) this.selected = null;
 
@@ -318,12 +325,18 @@ export class ZigbeeTreeCard extends LitElement {
     this.derive();
 
     if (hass.connected === false) this.scan.disconnected();
-    const waiting = this.scan.status !== 'idle';
     this.scan.observe(this.map?.scannedAt ?? null);
-    if (waiting && this.scan.status === 'idle') {
-      const { t, number } = this.i18n;
-      this.say(t('new_map', { count: number(this.devices.length) }));
-    }
+    this.sayScan();
+  }
+
+  /** Here and not in the visible message, which nobody hears behind an open dialog. */
+  private sayScan(): void {
+    const { status } = this.scan;
+    if (status === this.heard) return;
+    this.heard = status;
+    const { t, number } = this.i18n;
+    if (status === 'idle') this.say(t('new_map', { count: number(this.devices.length) }));
+    else this.say(t(status === 'scanning' ? 'scanning' : `scan_${status}`));
   }
 
   protected override updated(): void {
@@ -339,10 +352,11 @@ export class ZigbeeTreeCard extends LitElement {
     return [...(this.shadowRoot?.querySelectorAll<HTMLElement>('[data-focus]') ?? [])];
   }
 
-  private rememberFocus(): void {
-    const stops = this.stops;
-    const at = stops.indexOf(this.shadowRoot?.activeElement as HTMLElement);
-    const keys = stops.map(({ dataset }) => dataset.focus as string);
+  private rememberFocus(
+    key = (this.shadowRoot?.activeElement as HTMLElement | null)?.dataset.focus,
+  ): void {
+    const keys = this.stops.map(({ dataset }) => dataset.focus as string);
+    const at = key === undefined ? -1 : keys.indexOf(key);
     this.focused = keys[at] ?? null;
     // The neighbours, first the ones before.
     const near = at < 0 ? [] : [...keys.slice(0, at).reverse(), ...keys.slice(at + 1)];
@@ -369,7 +383,7 @@ export class ZigbeeTreeCard extends LitElement {
    */
   private onFocus(event: Event): void {
     const target = event.target as HTMLElement;
-    if (!target.matches('.main:focus-visible, .chevron:focus-visible')) return;
+    if (!target.matches(':is(.main, .chevron, .tool button):focus-visible')) return;
     const { top, bottom } = target.getBoundingClientRect();
     const bar = this.shadowRoot?.querySelector('.selection')?.getBoundingClientRect();
     const covered = bar !== undefined && bottom > bar.top && top < bar.bottom;
@@ -388,7 +402,6 @@ export class ZigbeeTreeCard extends LitElement {
     const hass = this.hass;
     if (!hass || this.scan.status === 'scanning') return;
     this.clear();
-    this.say(this.i18n.t('scanning'));
     const call = hass.callService.bind(hass);
     void this.scan.start(this.map?.scannedAt ?? null, async () => {
       if (this.mode === 'sensor' && this.provides(this.buttonId)) {
@@ -496,7 +509,8 @@ export class ZigbeeTreeCard extends LitElement {
 
   private say(text: string): void {
     clearTimeout(this.silence);
-    this.announcement = text;
+    // The same text twice is no change, so nobody would hear it. A space at the end makes it one.
+    this.announcement = text === this.announcement ? `${text}\u00a0` : text;
     // Later it would only be in the way of somebody who reads line by line.
     this.silence = setTimeout(() => {
       this.announcement = '';
@@ -714,7 +728,8 @@ export class ZigbeeTreeCard extends LitElement {
     if (event.key !== 'Escape' || this.detailsDialog?.open || !this.active) return;
     event.preventDefault();
     event.stopPropagation();
-    this.reset();
+    if ((event.target as Element).closest('.selection')) this.clearFromBar();
+    else this.reset();
   }
 
   private openEntity(entityId: string): void {
@@ -740,6 +755,9 @@ export class ZigbeeTreeCard extends LitElement {
     const entity = this.config.entity;
     if (entity && !this.hass?.states[entity]) {
       return html`<div class="empty"><p>${t('no_entity', { entity })}</p></div>`;
+    }
+    if (this.scan.status === 'scanning') {
+      return html`<div class="empty"><p>${t('first_scan')}</p></div>`;
     }
     const sensor = this.sensorId;
     if (sensor && this.hass?.states[sensor]?.state === 'unavailable') {
@@ -910,18 +928,24 @@ export class ZigbeeTreeCard extends LitElement {
       </button>`;
   }
 
+  private onPress(event: Event): void {
+    this.pressedBeside = event.target === event.currentTarget;
+  }
+
+  /** A click on the backdrop hits the dialog itself. */
+  private isBeside(event: Event): boolean {
+    return this.pressedBeside && event.target === event.currentTarget;
+  }
+
   private panel(name: PanelName, content: unknown) {
     return html`<dialog
       class="panel ${name}"
       data-name=${name}
       aria-labelledby="${name}-title"
       @keydown=${(event: KeyboardEvent) => this.onPanelKey(event)}
-      @pointerdown=${(event: Event) => {
-        this.pressedBeside = event.target === event.currentTarget;
-      }}
+      @pointerdown=${(event: Event) => this.onPress(event)}
       @click=${(event: Event) => {
-        // A click on the backdrop hits the dialog itself.
-        if (this.pressedBeside && event.target === event.currentTarget) this.closePanel();
+        if (this.isBeside(event)) this.closePanel();
       }}
     >
       ${content}
@@ -1008,7 +1032,7 @@ export class ZigbeeTreeCard extends LitElement {
         ${this.tools(empty)}
       </header>
       <div class="sr" role="status">${this.announcement}</div>
-      <div role="status">
+      <div>
         ${
           status === 'timeout' || status === 'error' || status === 'disconnected'
             ? this.message('warn', t(`scan_${status}`))
@@ -1066,11 +1090,12 @@ export class ZigbeeTreeCard extends LitElement {
               class="details"
               aria-labelledby="details-title"
               @close=${() => this.closeDetails()}
-              @click=${(event: MouseEvent) => {
-                // A click on the backdrop hits the dialog itself.
-                if (event.target === event.currentTarget) this.leaveDetails(() => {});
+              @pointerdown=${(event: Event) => this.onPress(event)}
+              @click=${(event: Event) => {
+                if (this.isBeside(event)) this.leaveDetails(() => {});
               }}
-            >${this.details(tree, now)}</dialog>`
+            ><div class="sr" role="status">${this.announcement}</div>
+              ${this.details(tree, now)}</dialog>`
       }
     </ha-card>`;
   }

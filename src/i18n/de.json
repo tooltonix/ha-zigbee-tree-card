@@ -147,6 +147,7 @@
   "config_wildcards": "„{key}“ darf die MQTT-Platzhalter + und # nicht enthalten.",
   "config_empty": "„{key}“ darf nicht leer sein.",
   "config_boolean": "„{key}“ muss true oder false sein.",
-  "config_thresholds": "„{key}“ muss „good“ und „weak“ enthalten.",
-  "config_order": "„thresholds.weak“ muss kleiner als „thresholds.good“ sein."
+  "config_thresholds": "„{key}“ muss aus Schlüsseln und Werten bestehen, zum Beispiel „good“ und „weak“.",
+  "config_order": "„thresholds.weak“ muss kleiner als „thresholds.good“ sein.",
+  "first_scan": "Die Netzwerkkarte erscheint hier nach dem Scan. Das kann bis zu drei Minuten dauern."
 }

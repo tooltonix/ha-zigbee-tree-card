@@ -2,7 +2,6 @@ sectionheader
   heading "Zigbee mesh" [level=2]
   button "Scan" (Scan)
 status [live=polite]
-status [live=polite]
 paragraph
   strong
     text "No map yet."

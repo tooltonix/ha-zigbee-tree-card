@@ -133,6 +133,7 @@ export const STATES = {
     run: async ({ card }: Context) => setMap(card, await getMap(card), 9 * 24 * 60),
   },
   'no map': { query: '&state=empty' },
+  'first scan running': { query: '&state=empty', run: scan },
   'sensor not ready': {
     run: ({ card }: Context) =>
       change(

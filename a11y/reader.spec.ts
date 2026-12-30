@@ -81,6 +81,55 @@ test.describe('A11Y-16: results are announced', () => {
     });
   }
 
+  for (const dialog of ['no dialog', 'filter panel', 'details'] as const) {
+    for (const [result, text] of [
+      ['timeout', 'No new map arrived'],
+      ['lost', 'The connection was lost'],
+      ['rejected', 'could not be started'],
+      ['done', 'New map'],
+    ] as const) {
+      test(`${dialog}, scan ${result}`, async ({ page }) => {
+        const card = await enter(page, 'list');
+        if (result !== 'done') {
+          // The answer comes after the dialog has opened, or never.
+          await change(
+            card,
+            (element, rejected) => {
+              const callService = () =>
+                new Promise((_, fail) => {
+                  if (rejected) setTimeout(() => fail(new Error('no')), 1000);
+                });
+              element.hass = { ...element.hass, callService };
+            },
+            result === 'rejected',
+          );
+        }
+        await card.locator('.scan').click();
+        if (dialog === 'filter panel') await card.locator('.open-filters').click();
+        if (dialog === 'details') await card.locator('button.main').nth(1).click();
+        await listen(page);
+        if (result === 'timeout') await page.clock.fastForward(181_000);
+        else if (result === 'lost') {
+          await change(card, (element) => {
+            element.hass = { ...element.hass, connected: false };
+          });
+        } else await page.clock.runFor(2_500);
+        // Once, not twice.
+        expect((await heard(page)).filter((line) => line.includes(text))).toHaveLength(1);
+      });
+    }
+  }
+
+  test('the same result twice', async ({ page }) => {
+    const card = await enter(page, 'list');
+    await card.locator('.open-filters').click();
+    await listen(page);
+    await card.locator('.filters .reset').click();
+    await card.locator('.filters .reset').click();
+    const lines = (await heard(page)).filter((line) => line.includes('19 of 19'));
+    expect(lines).toHaveLength(2);
+  });
+
   test('number of devices in the panels', async ({ page }) => {
     const card = await enter(page, 'list');
     await card.locator('.open-filters').click();
@@ -212,13 +261,16 @@ test('USE-5: messages say what to do next', async ({ page }) => {
     ['sensor not ready', /not available/],
     ['unknown sensor', /sensor\.other was not found/],
     ['no map', /Press the Scan button/],
+    ['first scan running', /appears here when the scan is done/],
   ];
   for (const [name, text] of expected) {
     const card = await enter(page, name);
     await expect.soft(card.locator('ha-card'), name).toContainText(text, { timeout: 500 });
   }
-  const card = await enter(page, 'sensor not ready');
-  await expect.soft(card).not.toContainText('No map yet');
+  for (const name of ['sensor not ready', 'first scan running'] as const) {
+    const card = await enter(page, name);
+    await expect.soft(card, name).not.toContainText('No map yet');
+  }
 });
 
 test('USE-4: works without any option', async ({ page }) => {

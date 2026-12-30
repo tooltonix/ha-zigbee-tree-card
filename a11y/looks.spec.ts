@@ -5,17 +5,7 @@ import { brokenText, graphics, largeText, wideText } from './measure';
 import { enter, row, STATE_NAMES } from './states';
 
 test.describe('A11Y-11 USE-2: graphics have a contrast of 3:1', () => {
-  for (const name of [
-    'list',
-    'selected',
-    'search',
-    'problem',
-    'filter panel',
-    'problem panel',
-    'details of a problem',
-    'timeout',
-    'deep levels',
-  ] as const) {
+  for (const name of STATE_NAMES) {
     test(name, async ({ page }) => {
       const card = await enter(page, name);
       const low: string[] = [];
@@ -208,6 +198,20 @@ test('A11Y-21: forced colours keep bars, states and edges', async ({ page }) => 
     expect.soft(await edges(selector), selector).toBe(true);
   }
   await page.keyboard.press('Escape');
+  // The lines of the tree are borders, the focus is an outline. Both survive.
+  const line = await card
+    .locator('.main')
+    .nth(1)
+    .evaluate((element) => getComputedStyle(element).outlineStyle);
+  expect.soft(line).toBe('none');
+  await page.keyboard.press('Tab');
+  const outline = await card.evaluate((host) => {
+    const { outlineStyle, outlineWidth } = getComputedStyle(
+      host.shadowRoot?.activeElement as Element,
+    );
+    return `${outlineStyle} ${outlineWidth}`;
+  });
+  expect.soft(outline, 'focus').toBe('solid 2px');
   await card.locator('.open-problems').click();
   expect.soft(await edges('.problem'), '.problem').toBe(true);
   await page.keyboard.press('Escape');

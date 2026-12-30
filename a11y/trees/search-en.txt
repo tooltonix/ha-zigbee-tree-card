@@ -6,7 +6,6 @@ sectionheader
   button "Search and filter" [hasPopup=dialog] (1 active)
 status [live=polite]
   text "3 of 19 devices"
-status [live=polite]
 list
   listitem [level=1]
     button "Collapse Coordinator" [expanded]

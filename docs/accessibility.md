@@ -11,8 +11,11 @@ This page does not claim conformance. It says what was checked, how, and what is
 | Date | 2026-12-30 |
 | Checked | Version 0.5.0, then the same checks again after the fixes |
 | Browser | Chromium only |
-| States | List, collapsed, selected, search, filter, both panels, no match, details, scan running, timeout, scan failed, connection lost, old map, no map, sensor not ready, no rights, unknown sensor, no live results, deep levels, long names (`a11y/states.ts`) |
-| Each state in | Light and dark, phone and desktop, English and German |
+| States | List, collapsed, selected, search, filter, both panels, no match, details, scan running, timeout, scan failed, connection lost, old map, no map, first scan running, sensor not ready, no rights, unknown sensor, no live results, deep levels, long names (`a11y/states.ts`) |
+| axe | Each state in light and dark, on phone and desktop, in English and German, and once in a custom theme |
+| Contrast of graphics | Each state in light, dark and a custom theme |
+| Cut off or overlapping text | Each state at five sizes and text settings, in German, whose texts are longer |
+| Screenshots | All states in the light theme before the fixes, a choice of ten after them, also dark, 200 % text, forced colours, 320 × 256 px and desktop |
 | Visual editor | In a real Home Assistant 2026.12, both languages, both themes, phone and desktop |
 
 **Kinds of check:**
@@ -61,12 +64,12 @@ This page does not claim conformance. It says what was checked, how, and what is
 | 2.3.1 Three Flashes | A | Met | Read: nothing flashes | – |
 | 2.4.1 Bypass Blocks | A | HA | Read: concerns the page. The card has a heading | – |
 | 2.4.2 Page Titled | A | HA | Read: concerns the page | – |
-| 2.4.3 Focus Order | A | Met | Keyboard: order equals position, test A11Y-6 | **Violated:** the focus went back to the start of the page after Clear, after switching off a filter with no devices left, and if a device or the Scan button disappeared. It now moves to the nearest sensible control |
+| 2.4.3 Focus Order | A | Met | Keyboard: order equals position, test A11Y-6 | **Violated:** the focus went back to the start of the page after Clear, after switching off a filter with no devices left, and if a device or the Scan button disappeared, also while the details of the device were open. It now moves to the nearest sensible control |
 | 2.4.4 Link Purpose | A | Not applicable | Read: there are no links | – |
 | 2.4.5 Multiple Ways | AA | HA | Read: concerns sets of pages | – |
 | 2.4.6 Headings and Labels | AA | Met | Tree and texts, read. Tests A11Y-20 and USE-7 | "2 hops max." read like a limit and is now "Most hops (2)" |
 | 2.4.7 Focus Visible | AA | Met | Measured: pixels that change with the focus, test A11Y-8 | **Violated:** the ring was the same as that of active buttons and fields. It is now outside of them |
-| 2.4.11 Focus Not Obscured (Minimum) | AA | Met | Keyboard: test A11Y-7 on phone and at 320 × 256 px, forwards and backwards | **Violated:** rows were hidden behind the bar at the bottom. They scroll into view, and in low windows the bar does not stick |
+| 2.4.11 Focus Not Obscured (Minimum) | AA | Met | Keyboard: test A11Y-7 on phone and at 320 × 256 px, forwards and backwards, with a stand-in for the header of Home Assistant | **Violated:** rows were hidden behind the bar at the bottom, and controls behind the header of Home Assistant. They scroll into view, and in low windows the bar does not stick |
 | 2.5.1 Pointer Gestures | A | Met | Read: there are only taps and scrolling | – |
 | 2.5.2 Pointer Cancellation | A | Met | Read: everything reacts to `click`. A tap next to a panel must also begin there | – |
 | 2.5.3 Label in Name | A | Met | Tree: test A11Y-19 | – |
@@ -97,7 +100,7 @@ This page does not claim conformance. It says what was checked, how, and what is
 | Criterion | Level | Result | Check and evidence | Before, and what was done |
 |---|---|---|---|---|
 | 4.1.2 Name, Role, Value | A | Met | Tree and axe: tests A11Y-9 and A11Y-19 | **Violated:** the selected device and search matches were only visible. They are exposed now. An open section of the editor form referred to a missing element, so the card uses plain fields |
-| 4.1.3 Status Messages | AA | Met | Tree: what live regions announce, test A11Y-16. Live values stay silent, test A11Y-17 | **Violated:** scan started, new map, no match, position among the matches and reset were silent. One status region says them now |
+| 4.1.3 Status Messages | AA | Met | Tree: what live regions announce, test A11Y-16. Live values stay silent, test A11Y-17 | **Violated:** scan started, new map, no match, position among the matches and reset were silent, and with an open dialog the end of a scan too. All of them are announced now, with and without a dialog |
 
 WCAG 2.2 no longer contains 4.1.1.
 
@@ -106,7 +109,7 @@ WCAG 2.2 no longer contains 4.1.1.
 | Rule | Before, and what was done |
 |---|---|
 | A11Y-21 Forced colours | Bars, edges and the state of buttons vanished. They stay now. Simulated in Chromium, not checked on Windows |
-| USE-5 Messages | "No map yet" also appeared if the sensor was not ready. Timeout, old map, missing MQTT and filters without a result did not say what to do. A card with a wrong sensor kept the map of the one before |
+| USE-5 Messages | "No map yet" also appeared if the sensor was not ready or the first scan was running. Timeout, old map, missing MQTT and filters without a result did not say what to do. A card with a wrong sensor kept the map of the one before |
 | USE-9 Warning icons | The details did not say "Unavailable", "Not seen for a long time" or "No answer" |
 | USE-1 to USE-4, USE-6 to USE-8 | Nothing found |
 

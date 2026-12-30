@@ -14,7 +14,7 @@ describe.each([
 
   it('USE-7 keeps sentences within 20 words', () => {
     const long = texts
-      .flatMap(([, text]) => text.split(/(?<=[.!?:])\s+/))
+      .flatMap(([, text]) => text.split(/(?<=[.!?])\s+/))
       .filter((sentence) => sentence.split(/\s+/).length > 20);
     expect(long).toEqual([]);
   });

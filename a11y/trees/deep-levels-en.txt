@@ -4,7 +4,6 @@ sectionheader
   button "Scan" (Scan)
   button "Search and filter" [hasPopup=dialog] (Search and filter)
 status [live=polite]
-status [live=polite]
 list
   listitem [level=1]
     button "Collapse Coordinator" [expanded]
