@@ -1234,6 +1234,8 @@ export class ZigbeeTreeCard extends LitElement {
       }
       .empty {
         padding: 8px;
+        /* For long entity IDs. */
+        overflow-wrap: anywhere;
       }
       /* A phone held sideways or 400 % zoom: the bar would cover too much of the list. */
       @media (max-height: 400px) {

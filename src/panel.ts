@@ -107,6 +107,8 @@ export const panelStyles = css`
     }
   }
   .surface {
+    /* The hidden status text scrolls along instead of making the dialog higher. */
+    position: relative;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
