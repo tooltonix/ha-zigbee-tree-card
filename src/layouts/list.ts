@@ -93,7 +93,7 @@ function row(
             ? html`<ha-icon class="warning" icon="mdi:alert" aria-hidden="true"></ha-icon
                 ><span class="sr">${warning}. </span>`
             : nothing
-        }<span class="label" title=${node.name}>${node.name}</span>
+        }${match ? html`<span class="sr">${i18n.t('is_match')}. </span>` : nothing}<span class="label" title=${node.name}>${node.name}</span>
       </span>
       <span class="meta">
         <span class="sr">${i18n.t(node.type)}. ${
@@ -169,6 +169,7 @@ function row(
       class="main"
       data-focus="m:${node.id}"
       aria-haspopup="dialog"
+      aria-current=${ctx.selected === node.id ? 'true' : nothing}
       @click=${() => ctx.open(node.id)}
     >
       ${content}
@@ -187,7 +188,7 @@ function branch(ctx: ListContext, entry: TreeNode): TemplateResult {
     ${row(ctx, node, entry, children.length > 0)}
     ${
       children.length > 0 && !ctx.collapsed.has(node.id)
-        ? html`<ul class=${entry.hops >= DEEP ? 'deep' : ''}>
+        ? html`<ul role="list" class=${entry.hops >= DEEP ? 'deep' : ''}>
             ${repeat(
               children,
               (child) => child.node.id,
@@ -204,6 +205,7 @@ const incompleteRouters = (entry: TreeNode): string[] => [
   ...entry.children.flatMap(incompleteRouters),
 ];
 
+/** Safari does not treat a list without markers as a list, unless its role is explicit. */
 export function renderList(ctx: ListContext, tree: MeshTree): TemplateResult {
   const partial = [
     ...(tree.root ? incompleteRouters(tree.root) : []),
@@ -211,7 +213,7 @@ export function renderList(ctx: ListContext, tree: MeshTree): TemplateResult {
   ];
   const unrouted = tree.unrouted.filter((node) => isVisible(ctx, node));
   return html`
-    ${tree.root && isVisible(ctx, tree.root.node) ? html`<ul class="tree">${branch(ctx, tree.root)}</ul>` : nothing}
+    ${tree.root && isVisible(ctx, tree.root.node) ? html`<ul role="list" class="tree">${branch(ctx, tree.root)}</ul>` : nothing}
     ${
       unrouted.length > 0
         ? html`<section>
@@ -224,7 +226,7 @@ export function renderList(ctx: ListContext, tree: MeshTree): TemplateResult {
                   </p>`
                 : nothing
             }
-            <ul class="flat">
+            <ul role="list" class="flat">
               ${repeat(
                 unrouted,
                 (node) => node.id,
@@ -290,7 +292,7 @@ export const listStyles = css`
     --line: var(--success-color, #43a047);
   }
   li.weak {
-    --line: var(--warning-color, #ffa600);
+    --line: var(--ztc-warning);
   }
   li.poor {
     --line: var(--error-color, #db4437);
@@ -311,15 +313,21 @@ export const listStyles = css`
     border-radius: 8px;
   }
   .row.match .label {
-    text-decoration: underline 2px var(--primary-color, #03a9f4);
+    text-decoration: underline 2px var(--ztc-accent);
     text-underline-offset: 3px;
   }
   .row.selected .label {
     font-weight: 700;
   }
   button:focus-visible {
-    outline: 2px solid var(--primary-color, #03a9f4);
+    outline: 2px solid var(--ztc-accent);
     outline-offset: -2px;
+  }
+  .chevron,
+  .main {
+    /* Keeps a row that is scrolled to clear of the header of the dashboard and of the bar at the
+       bottom of the card. */
+    scroll-margin: 72px 0;
   }
   .chevron {
     flex: 0 0 44px;
@@ -334,8 +342,6 @@ export const listStyles = css`
   .main {
     /* The background never changes, not even while a finger is on it. */
     -webkit-tap-highlight-color: transparent;
-    /* Keeps a row that is scrolled to clear of the bar at the bottom. */
-    scroll-margin: 72px 0;
     flex: 1;
     min-width: 0;
     min-height: 48px;
@@ -365,7 +371,7 @@ export const listStyles = css`
     padding: 0 3px;
     border-radius: 8px;
     font-size: 11px;
-    line-height: 16px;
+    line-height: 1.45;
     text-align: center;
     color: var(--primary-text-color, #212121);
     background: var(--card-background-color, #fff);
@@ -382,7 +388,7 @@ export const listStyles = css`
     display: flex;
     align-items: center;
     gap: 4px;
-    line-height: 20px;
+    line-height: 1.43;
   }
   .label {
     display: -webkit-box;
@@ -397,7 +403,7 @@ export const listStyles = css`
     flex-wrap: wrap;
     column-gap: 8px;
     font-size: 12px;
-    line-height: 16px;
+    line-height: 1.34;
     color: var(--secondary-text-color, #5f6368);
     --mdc-icon-size: 14px;
   }
@@ -414,26 +420,24 @@ export const listStyles = css`
     color: var(--success-color, #43a047);
   }
   .battery.weak ha-icon {
-    color: var(--warning-color, #ffa600);
+    color: var(--ztc-warning);
   }
   .battery.poor ha-icon {
     color: var(--error-color, #db4437);
   }
   .warning {
     flex: none;
-    color: var(--warning-color, #ffa600);
+    color: var(--ztc-warning);
     --mdc-icon-size: 16px;
   }
-  /* The text stays readable. */
+  /* Text and icon stay readable. The bars keep their colour, which would be too weak otherwise. */
   .faded .label,
   .dim .label {
     color: var(--secondary-text-color, #5f6368);
   }
   .faded .icon,
-  .faded .bars,
-  .dim .icon,
-  .dim .bars {
-    opacity: 0.45;
+  .dim .icon {
+    opacity: 0.6;
   }
   .link {
     flex: 0 0 auto;
@@ -444,7 +448,7 @@ export const listStyles = css`
     flex-direction: column;
     align-items: flex-end;
     font-size: 12px;
-    line-height: 16px;
+    line-height: 1.34;
   }
   .bars {
     display: flex;
@@ -473,10 +477,19 @@ export const listStyles = css`
     background: var(--success-color, #43a047);
   }
   .link.weak .bars i.on {
-    background: var(--warning-color, #ffa600);
+    background: var(--ztc-warning);
   }
   .link.poor .bars i.on {
     background: var(--error-color, #db4437);
+  }
+  @media (forced-colors: active) {
+    .link .bars i {
+      forced-color-adjust: none;
+      background: Canvas;
+    }
+    .link .bars i.on:nth-child(n) {
+      background: CanvasText;
+    }
   }
   h3 {
     margin: 16px 8px 4px;

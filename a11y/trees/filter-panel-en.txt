@@ -1,0 +1,47 @@
+dialog "Search and filter" [modal]
+  heading "Search and filter" [level=2]
+  button "Close"
+  search
+    LabelText
+      text "Search"
+    searchbox "Search"
+    heading "Areas" [level=3]
+    combobox "Areas" [hasPopup=menu]
+      option "All areas"
+      option "Attic (1)"
+      option "Basement (1)"
+      option "Bathroom (1)"
+      option "Bedroom (1)"
+      option "Cellar (1)"
+      option "Christmas (0)" [disabled]
+      option "Garden (0)" [disabled]
+      option "Guest (1)"
+      option "Hallway (0)" [disabled]
+      option "Kitchen (2)"
+      option "Living (2)"
+      option "Office (1)"
+      option "Shed (1)"
+      option "Utility (1)"
+    heading "Device types" [level=3]
+    combobox "Device types" [hasPopup=menu]
+      option "All device types"
+      option "Climate sensors (0)" [disabled]
+      option "Door contacts (0)" [disabled]
+      option "Lights (0)" [disabled]
+      option "Plugs and switches (0)" [disabled]
+      option "Thermostats (2)"
+      option "Window contacts (0)" [disabled]
+      option "Other (0)" [disabled]
+    heading "Role in the mesh" [level=3]
+    group "Role in the mesh"
+      button "1 router"
+      button "2 end devices" [pressed=true]
+    heading "Connection" [level=3]
+    group "Connection"
+      button "1 weak link"
+      button "Most hops (2)"
+  status [live=polite]
+    text "2 of 19 devices"
+  text "2 of 19 devices"
+  button "Clear"
+  button "Show 2 devices"

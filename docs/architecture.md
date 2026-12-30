@@ -74,6 +74,7 @@ src/
   i18n/                 en.json, de.json, lookup
 examples/network-map.yaml
 demo/                   Static demo with fake data
+a11y/                   Accessibility checks on the demo, see testing.md
 test/                   See testing.md
 ```
 

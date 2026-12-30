@@ -94,7 +94,9 @@ test('SRC-2: a read-only user sees the tree and learns why scanning fails', asyn
   const card = await openCard(page, 'viewer');
   await expect(card.locator('li')).toHaveCount(36);
   await scan(card).click();
-  await expect(card.getByRole('status')).toContainText('You may not have permission.');
+  await expect(
+    card.getByRole('status').filter({ hasText: 'You may not have permission.' }),
+  ).toBeVisible();
 });
 
 test('MAP-3: no answer leads to a message and keeps the old tree', async ({ page }) => {
@@ -106,7 +108,7 @@ test('MAP-3: no answer leads to a message and keeps the old tree', async ({ page
   await scan(card).click();
   await expect(card.getByRole('button', { name: 'Scanning' })).toBeVisible();
   await page.clock.fastForward(181_000);
-  await expect(card.getByRole('status')).toContainText('No new map arrived.');
+  await expect(card.getByRole('status').filter({ hasText: 'No new map arrived.' })).toBeVisible();
   await expect(card.locator('li')).toHaveCount(36);
 });
 
@@ -216,11 +218,10 @@ test('LAY-1: the card can be added and configured in the visual editor', async (
   await dialog.getByRole('textbox', { name: 'Title' }).fill('My mesh');
   await expect(preview.locator('header h2')).toHaveText('My mesh');
 
-  await dialog.getByRole('button', { name: 'Link quality thresholds' }).click();
-  await dialog.getByRole('spinbutton', { name: 'Good from' }).fill('50');
-  await dialog.getByRole('spinbutton', { name: 'Weak from' }).fill('80');
+  await dialog.getByRole('spinbutton', { name: 'Good link from' }).fill('50');
+  await dialog.getByRole('spinbutton', { name: 'Weak link from' }).fill('80');
   await expect(dialog).toContainText('must be lower than');
-  await dialog.getByRole('spinbutton', { name: 'Weak from' }).fill('40');
+  await dialog.getByRole('spinbutton', { name: 'Weak link from' }).fill('40');
   await expect(preview.locator('li')).toHaveCount(36);
 
   await dialog.getByRole('button', { name: 'Save' }).click();

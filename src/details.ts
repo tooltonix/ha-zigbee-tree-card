@@ -46,7 +46,12 @@ export function renderDetails(ctx: DetailsContext): TemplateResult {
     lastSeen === null ? '–' : `${i18n.relative(lastSeen, now)} (${i18n.dateTime(lastSeen)})`;
   const reading = (value: Reading | null): string | null =>
     value && `${i18n.number(value.value)} ${value.unit}`.trim();
+  const status = [
+    device.unavailable ? i18n.t('unavailable') : device.stale ? i18n.t('stale') : '',
+    node.scanFailed ? i18n.t('no_answer') : node.incomplete ? i18n.t('incomplete') : '',
+  ].filter(Boolean);
   const facts: [string, string | null][] = [
+    [i18n.t('status'), coordinator || status.length === 0 ? null : i18n.list(status)],
     [i18n.t('temperature'), reading(ctx.temperature)],
     [i18n.t('humidity'), reading(ctx.humidity)],
     [i18n.t('area'), info?.area ?? null],
@@ -136,7 +141,7 @@ export const detailsStyles = css`
     gap: 12px;
     padding: 8px;
     border-bottom: 1px solid var(--divider-color, #c7c7c7);
-    line-height: 20px;
+    line-height: 1.43;
   }
   dt {
     flex: 0 0 45%;
@@ -173,6 +178,12 @@ export const detailsStyles = css`
     }
     .sheet {
       padding-bottom: calc(16px + env(safe-area-inset-bottom));
+    }
+  }
+  @media (forced-colors: active) {
+    .details,
+    .action {
+      border: 1px solid CanvasText;
     }
   }
 `;

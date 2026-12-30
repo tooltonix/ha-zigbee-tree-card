@@ -7,7 +7,10 @@ export interface PanelContext {
   i18n: Localizer;
   /** How many devices the search, the filters or the open problem leave. */
   left: number;
-  total: number;
+  /** How many of how many devices are left. */
+  result: string;
+  /** What a screen reader hears after an action. */
+  announcement: string;
   clear(): void;
   close(): void;
   /** Closes the panel and leads to the devices. */
@@ -24,11 +27,15 @@ export function renderPanel(
   body: TemplateResult,
 ): TemplateResult {
   const { i18n } = ctx;
-  const { t, number } = i18n;
+  const { t } = i18n;
   return html`<div class="surface">
     <div class="head">
       <h2 class="heading" id="${name}-title" tabindex="-1">${title}</h2>
-      <button type="button" class="close" aria-label=${t('close')} @click=${ctx.close}>
+      <button
+        type="button"
+        class="close"
+        data-focus="${name}-close"
+        aria-label=${t('close')} @click=${ctx.close}>
         <ha-icon icon="mdi:close" aria-hidden="true"></ha-icon>
       </button>
     </div>
@@ -36,14 +43,18 @@ export function renderPanel(
       ${note === null ? nothing : html`<p class="note">${note}</p>`} ${body}
     </div>
     <div class="foot">
-      <div class="result" role="status">${t('filtered', {
-        count: number(ctx.left),
-        total: number(ctx.total),
-      })}</div>
+      <div class="sr" role="status">${ctx.announcement}</div>
+      <div class="result">${ctx.result}</div>
       <button type="button" class="reset" data-focus="${name}-clear" @click=${ctx.clear}>
         ${t('clear')}
       </button>
-      <button type="button" class="show" ?disabled=${ctx.left === 0} @click=${ctx.show}>
+      <button
+        type="button"
+        class="show"
+        data-focus="${name}-show"
+        aria-disabled=${ctx.left === 0 ? 'true' : nothing}
+        @click=${() => ctx.left === 0 || ctx.show()}
+      >
         ${i18n.plural('show_devices', ctx.left)}
       </button>
     </div>
@@ -96,6 +107,8 @@ export const panelStyles = css`
     }
   }
   .surface {
+    /* The hidden status text scrolls along instead of making the dialog higher. */
+    position: relative;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
@@ -118,7 +131,7 @@ export const panelStyles = css`
   .note {
     margin: 0 0 12px;
     font-size: 13px;
-    line-height: 18px;
+    line-height: 1.385;
     color: var(--secondary-text-color, #5f6368);
   }
   .foot {
@@ -132,20 +145,36 @@ export const panelStyles = css`
   .result {
     flex: 0 0 100%;
     font-size: 13px;
-    line-height: 18px;
+    line-height: 1.385;
   }
   .foot button {
     min-height: 44px;
     padding: 0 12px;
     font-weight: 500;
   }
+  /* A phone held sideways or 400 % zoom: everything scrolls together. */
+  @media (max-height: 400px) {
+    .surface {
+      overflow-y: auto;
+    }
+    .panel .body {
+      flex: none;
+      overflow: visible;
+    }
+  }
   .foot .show {
     flex: 1;
     border-radius: 22px;
     background: color-mix(in srgb, var(--primary-color, #03a9f4) 16%, transparent);
   }
-  .show:disabled {
+  .show[aria-disabled='true'] {
     opacity: 0.5;
     cursor: default;
+  }
+  @media (forced-colors: active) {
+    .panel,
+    .foot .show {
+      border: 1px solid CanvasText;
+    }
   }
 `;

@@ -36,4 +36,11 @@ describe('languages', () => {
     expect(localizer('en', '24').dateTime(time)).not.toMatch(/[AP]M/);
     expect(localizer('de', 'language').dateTime(time)).toContain('Dez');
   });
+
+  it('I18N-2 keeps the hours of the user without a translation', () => {
+    const afternoon = new Date(2026, 0, 15, 13, 34).getTime();
+    expect(localizer('fr').dateTime(afternoon)).toContain('13:34');
+    expect(localizer('fr', '12').dateTime(afternoon)).toMatch(/01:34\sPM/);
+    expect(localizer('en-US').dateTime(afternoon)).toMatch(/01:34\sPM/);
+  });
 });

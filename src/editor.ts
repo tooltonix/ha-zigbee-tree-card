@@ -21,9 +21,9 @@ export function configForm(language: string) {
       number('stale_after', 8760),
       number('battery_low', 100),
       {
-        type: 'expandable',
+        // Not `expandable`: an open one refers to an element that does not exist (aria-controls).
+        type: 'grid',
         name: 'thresholds',
-        title: i18n.t('editor_thresholds'),
         schema: [number('good', 255), number('weak', 255)],
       },
       {

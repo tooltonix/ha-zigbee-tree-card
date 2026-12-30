@@ -1,0 +1,67 @@
+sectionheader
+  heading "Zigbee-Netz" [level=2]
+  text "Gescannt 15. Jan., 13:34"
+  button "Probleme" [hasPopup=dialog] (7 Probleme)
+  button "Scannen" (Scannen)
+  button "Suchen und filtern" [hasPopup=dialog] (Suchen und filtern)
+status [live=polite]
+list
+  listitem [level=1]
+    button "Coordinator zuklappen" [expanded]
+    button "Coordinator Koordinator." [hasPopup=dialog]
+    list
+      listitem [level=2]
+        button "Hallway repeater upstairs zuklappen" [expanded]
+        button "Hallway repeater upstairs Router. Zuletzt gesehen vor 2 Min. Verbindungsqualität 88 , schwach" [hasPopup=dialog]
+        list
+          listitem [level=3]
+            button "Garden shed socket zuklappen" [expanded]
+            button "Nicht verfügbar. Garden shed socket Router. Zuletzt gesehen vor 2 Min. Keine Antwort Verbindungsqualität 24 , schlecht" [hasPopup=dialog]
+            list
+              listitem [level=4]
+                button "Nicht verfügbar. Guest room sensor Endgerät. Zuletzt gesehen vor 12 Min. Verbindungsqualität 45 , schwach" [hasPopup=dialog]
+              listitem [level=4]
+                button "Nicht verfügbar. Shed door contact Endgerät. Zuletzt gesehen vor 12 Min. Verbindungsqualität 63 , schwach" [hasPopup=dialog]
+          listitem [level=3]
+            button "Bathroom climate sensor with a very long name Endgerät. Batterie 18 % Zuletzt gesehen vor 40 Min. Verbindungsqualität 41 , schwach" [hasPopup=dialog]
+          listitem [level=3]
+            button "Bedroom window contact Endgerät. Batterie 100 % Zuletzt gesehen vor 12 Min. Verbindungsqualität 96 , schwach" [hasPopup=dialog]
+          listitem [level=3]
+            button "Cellar climate sensor Endgerät. Batterie 66 % Zuletzt gesehen vor 12 Min. Verbindungsqualität 35 , schwach" [hasPopup=dialog]
+      listitem [level=2]
+        button "Kitchen cabinet plug zuklappen" [expanded]
+        button "Kitchen cabinet plug Router. Zuletzt gesehen vor 2 Min. Verbindungsqualität 141 , gut" [hasPopup=dialog]
+        list
+          listitem [level=3]
+            button "Christmas tree zuklappen" [expanded]
+            button "Christmas tree Router. Zuletzt gesehen vor 2 Min. Verbindungsqualität 163 , gut" [hasPopup=dialog]
+            list
+              listitem [level=4]
+                button "Kitchen thermostat Endgerät. Batterie 58 % Zuletzt gesehen vor 12 Min. Verbindungsqualität 170 , gut" [hasPopup=dialog]
+          listitem [level=3]
+            button "Kitchen window contact Endgerät. Batterie 92 % Zuletzt gesehen vor 12 Min. Verbindungsqualität 110 , gut" [hasPopup=dialog]
+          listitem [level=3]
+            button "Utility room sensor Endgerät. Batterie 55 % Zuletzt gesehen vor 12 Min. Verbindungsqualität 19 , schlecht" [hasPopup=dialog]
+      listitem [level=2]
+        button "Living room plug zuklappen" [expanded]
+        button "Living room plug Router. Zuletzt gesehen vor 2 Min. Verbindungsqualität 182 , gut" [hasPopup=dialog]
+        list
+          listitem [level=3]
+            button "Office desk plug zuklappen" [expanded]
+            button "Office desk plug Router. Zuletzt gesehen vor 2 Min. Verbindungsqualität 120 , gut" [hasPopup=dialog]
+            list
+              listitem [level=4]
+                button "Lange nicht gesehen. Attic sensor Endgerät. Batterie 9 % Zuletzt gesehen vor 4 Tagen Verbindungsqualität 52 , schwach" [hasPopup=dialog]
+              listitem [level=4]
+                button "Office climate sensor Endgerät. Batterie 71 % Zuletzt gesehen vor 12 Min. Verbindungsqualität 133 , gut" [hasPopup=dialog]
+          listitem [level=3]
+            button "Living room thermostat left Endgerät. Batterie 87 % Zuletzt gesehen vor 12 Min. Verbindungsqualität 156 , gut" [hasPopup=dialog]
+          listitem [level=3]
+            button "Living room thermostat right Endgerät. Batterie 64 % Zuletzt gesehen vor 12 Min. Verbindungsqualität 74 , schwach" [hasPopup=dialog]
+heading "Keine Route gemeldet" [level=3]
+paragraph
+  text "Der Scan hat für diese Geräte keine brauchbare Verbindung gefunden. Sie können trotzdem funktionieren."
+list
+  listitem [level=1]
+    button "Basement button Endgerät. Batterie 33 % Zuletzt gesehen vor 9 Std. Verbindungsqualität – , unbekannt" [hasPopup=dialog]
+text "Die Position der Router ist anhand der Verbindungsqualität geschätzt."

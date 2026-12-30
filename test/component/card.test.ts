@@ -425,7 +425,7 @@ describe('card', () => {
       const dialog = await openDetails(id);
       dialog.close();
       // The event arrives after a real task, which fake timers do not cover.
-      await vi.waitFor(() => expect(dialog.childElementCount).toBe(0));
+      await vi.waitFor(() => expect(dialog.querySelector('.sheet')).toBeNull());
     };
     await select('0x02');
     expect(names('.row.path')).toEqual(['Coordinator', 'Plug', EVIL]);
@@ -500,7 +500,7 @@ describe('card', () => {
     await type('nothing like this');
     expect(query('.filters .result')?.textContent).toBe('0 of 3 devices');
     expect(query('.selection')?.textContent).toContain('No match');
-    expect(query<HTMLButtonElement>('.filters .show')?.disabled).toBe(true);
+    expect(query('.filters .show')?.getAttribute('aria-disabled')).toBe('true');
     await key(query('input'), 'Enter');
     expect(panel().open).toBe(true);
   });
@@ -701,7 +701,7 @@ describe('card', () => {
     await press('.open-filters');
     expect(
       [...(card.shadowRoot?.querySelectorAll('.filter') ?? [])].map((b) => b.textContent?.trim()),
-    ).toEqual(['1 router', '2 end devices', '1 weak link', '2 hops max.']);
+    ).toEqual(['1 router', '2 end devices', '1 weak link', 'Most hops (2)']);
     await press('[data-focus="f:end_device"]');
     expect(query('.selection')?.textContent).toContain('2 of 3 devices');
     await press('[data-focus="f:router"]');
@@ -710,7 +710,7 @@ describe('card', () => {
     // The only weak link belongs to an end device.
     const weak = query('[data-focus="f:weak"]') as HTMLButtonElement;
     expect(weak.textContent?.trim()).toBe('0 weak links');
-    expect(weak.disabled).toBe(true);
+    expect(weak.getAttribute('aria-disabled')).toBe('true');
     await press('[data-focus="filters-clear"]');
     expect(labels()).toHaveLength(4);
   });
@@ -900,7 +900,7 @@ describe('card', () => {
 
   it('MAP-6 explains a missing package or entity', async () => {
     await mount(fakeHass({ states: {} }).hass);
-    expect(content()).toContain('install the map package');
+    expect(content()).toContain('An administrator can install it');
     card.remove();
     await mount(fakeHass().hass, { entity: 'sensor.nope' });
     expect(content()).toContain('sensor.nope was not found');

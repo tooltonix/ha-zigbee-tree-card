@@ -1,0 +1,42 @@
+sectionheader
+  heading "Zigbee mesh" [level=2]
+  text "Scanned Jan 15, 02:00 PM"
+  button "Scan" (Scan)
+  button "Search and filter" [hasPopup=dialog] (Search and filter)
+status [live=polite]
+list
+  listitem [level=1]
+    button "Collapse Coordinator" [expanded]
+    button "Coordinator Coordinator." [hasPopup=dialog]
+    list
+      listitem [level=2]
+        button "Collapse Extension socket number 1" [expanded]
+        button "Extension socket number 1 Router. Last seen – Link quality 160 , good" [hasPopup=dialog]
+        list
+          listitem [level=3]
+            button "Collapse Extension socket number 2" [expanded]
+            button "Extension socket number 2 Router. Last seen – Link quality 160 , good" [hasPopup=dialog]
+            list
+              listitem [level=4]
+                button "Collapse Extension socket number 3" [expanded]
+                button "Extension socket number 3 Router. Last seen – Link quality 160 , good" [hasPopup=dialog]
+                list
+                  listitem [level=5]
+                    button "Collapse Extension socket number 4" [expanded]
+                    button "Extension socket number 4 Router. Last seen – Link quality 160 , good" [hasPopup=dialog]
+                    list
+                      listitem [level=6]
+                        button "Collapse Extension socket number 5" [expanded]
+                        button "Extension socket number 5 Router. Level 5. Last seen – Link quality 160 , good" [hasPopup=dialog]
+                        list
+                          listitem [level=7]
+                            button "Collapse Extension socket number 6" [expanded]
+                            button "Extension socket number 6 Router. Level 6. Last seen – Link quality 160 , good" [hasPopup=dialog]
+                            list
+                              listitem [level=8]
+                                button "Collapse Extension socket number 7" [expanded]
+                                button "Extension socket number 7 Router. Level 7. Last seen – Link quality 160 , good" [hasPopup=dialog]
+                                list
+                                  listitem [level=9]
+                                    button "Extension socket number 8 Router. Level 8. Last seen – Link quality 160 , good" [hasPopup=dialog]
+text "Router positions are estimated from link quality."

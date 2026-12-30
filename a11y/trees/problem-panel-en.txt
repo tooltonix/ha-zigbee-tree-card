@@ -1,0 +1,21 @@
+dialog "Problems" [modal]
+  heading "Problems" [level=2]
+  button "Close"
+  button "1 unavailable" [expanded]
+  list
+    listitem [level=1]
+      button "Garden shed socket"
+      paragraph
+        text "It probably has no power. Check the socket or switch."
+      paragraph
+        text "It is probably also the cause for 2 devices behind it: Guest room sensor and Shed door contact."
+  button "1 not seen lately"
+  button "1 router did not answer"
+  button "1 no route"
+  button "1 poor link"
+  button "2 low batteries"
+  status [live=polite]
+    text "3 of 19 devices"
+  text "3 of 19 devices"
+  button "Clear"
+  button "Show 3 devices"
