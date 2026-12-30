@@ -136,7 +136,7 @@ export const detailsStyles = css`
     gap: 12px;
     padding: 8px;
     border-bottom: 1px solid var(--divider-color, #c7c7c7);
-    line-height: 20px;
+    line-height: 1.43;
   }
   dt {
     flex: 0 0 45%;
@@ -173,6 +173,12 @@ export const detailsStyles = css`
     }
     .sheet {
       padding-bottom: calc(16px + env(safe-area-inset-bottom));
+    }
+  }
+  @media (forced-colors: active) {
+    .details,
+    .action {
+      border: 1px solid CanvasText;
     }
   }
 `;

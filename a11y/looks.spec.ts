@@ -76,7 +76,10 @@ async function focusArea(page: Page, control: Locator): Promise<{ changed: numbe
     },
     [before, after],
   );
-  return { changed, edge: 2 * (box.width + box.height) };
+  const round = await control.evaluate(
+    (element) => getComputedStyle(element).borderRadius === '50%',
+  );
+  return { changed, edge: round ? Math.PI * box.width : 2 * (box.width + box.height) };
 }
 
 test.describe('A11Y-8: the focus is easy to see', () => {
@@ -104,9 +107,9 @@ test.describe('A11Y-8: the focus is easy to see', () => {
           await card.evaluate((host) => (host.shadowRoot?.activeElement as HTMLElement)?.blur());
           await still(page);
           const { changed, edge } = await focusArea(page, card.locator(selector).first());
-          // 2 px around the whole control. Round corners need less.
+          // 2 px around the whole control, less a part for round corners and smooth edges.
           if (changed < edge * 2 * 0.75)
-            weak.push(`${theme}: ${selector} ${changed} of ${edge * 2}`);
+            weak.push(`${theme}: ${selector} ${changed} of ${Math.round(edge * 2)}`);
         }
       }
       expect(weak).toEqual([]);

@@ -973,6 +973,19 @@ export class ZigbeeTreeCard extends LitElement {
     css`
       :host {
         display: block;
+        /* The colours of the theme alone are too weak for thin shapes, in particular orange on
+           white. A part of the text colour makes them darker in light themes and lighter in dark
+           ones. */
+        --ztc-accent: color-mix(
+          in srgb,
+          var(--primary-color, #03a9f4) 75%,
+          var(--primary-text-color, #212121)
+        );
+        --ztc-warning: color-mix(
+          in srgb,
+          var(--warning-color, #ffa600) 70%,
+          var(--primary-text-color, #212121)
+        );
       }
       ha-card {
         display: block;
@@ -995,7 +1008,7 @@ export class ZigbeeTreeCard extends LitElement {
         margin: 0;
         font-size: 20px;
         font-weight: 500;
-        line-height: 28px;
+        line-height: 1.4;
       }
       .time {
         font-size: 12px;
@@ -1020,11 +1033,15 @@ export class ZigbeeTreeCard extends LitElement {
       .tool .open-problems {
         background: color-mix(in srgb, var(--warning-color, #ffa600) 24%, transparent);
       }
+      /* Outside, because the ring of an active button is inside. */
+      .tool button:focus-visible {
+        outline-offset: 2px;
+      }
       .tool .on {
-        box-shadow: inset 0 0 0 2px var(--primary-color, #03a9f4);
+        box-shadow: inset 0 0 0 2px var(--ztc-accent);
       }
       .tool .open-problems.on {
-        box-shadow: inset 0 0 0 2px var(--warning-color, #ffa600);
+        box-shadow: inset 0 0 0 2px var(--ztc-warning);
       }
       .badge {
         position: absolute;
@@ -1036,12 +1053,12 @@ export class ZigbeeTreeCard extends LitElement {
         align-items: center;
         justify-content: center;
         min-width: 20px;
-        height: 20px;
+        min-height: 20px;
         padding: 0 5px;
         border-radius: 10px;
         font-size: 12px;
         font-weight: 500;
-        line-height: 1;
+        line-height: 1.34;
         color: var(--card-background-color, #fff);
         background: var(--primary-text-color, #212121);
       }
@@ -1067,19 +1084,20 @@ export class ZigbeeTreeCard extends LitElement {
         gap: 8px;
         margin: 8px;
         font-size: 13px;
-        line-height: 18px;
+        line-height: 1.385;
         --mdc-icon-size: 18px;
       }
       .message ha-icon {
         flex: none;
       }
       .warn ha-icon {
-        color: var(--warning-color, #ffa600);
+        color: var(--ztc-warning);
       }
       .selection {
         position: sticky;
         bottom: 8px;
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         gap: 8px;
         margin: 8px;
@@ -1088,11 +1106,13 @@ export class ZigbeeTreeCard extends LitElement {
         border: 1px solid var(--divider-color, #c7c7c7);
         background: var(--card-background-color, #fff);
         font-size: 13px;
-        line-height: 18px;
+        line-height: 1.385;
       }
       .selection span {
-        flex: 1;
+        /* The buttons move to a second line before the text gets narrower than this. */
+        flex: 1 1 9em;
         min-width: 0;
+        padding: 4px 0;
         overflow-wrap: anywhere;
       }
       .selection button {
@@ -1103,6 +1123,22 @@ export class ZigbeeTreeCard extends LitElement {
       }
       .empty {
         padding: 8px;
+      }
+      /* A phone held sideways or 400 % zoom: the bar would cover too much of the list. */
+      @media (max-height: 400px) {
+        .selection {
+          position: static;
+        }
+      }
+      /* Backgrounds and shadows are gone, so borders and outlines take over. */
+      @media (forced-colors: active) {
+        .tool button,
+        .badge {
+          border: 1px solid ButtonBorder;
+        }
+        .tool .on {
+          border: 3px solid Highlight;
+        }
       }
     `,
   ];

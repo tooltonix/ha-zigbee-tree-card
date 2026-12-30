@@ -176,6 +176,8 @@ export const brokenText = (card: Locator): Promise<string[]> =>
       for (const two of lines.slice(index + 1)) {
         // The bar at the bottom lies on the list on purpose.
         if (bar && bar.contains(one.owner) !== bar.contains(two.owner)) continue;
+        // A line that ends with "…" is reported twice: with its whole and with its shortened text.
+        if (one.owner === two.owner && Math.abs(one.box.top - two.box.top) < 1) continue;
         const wide = Math.min(one.box.right, two.box.right) - Math.max(one.box.left, two.box.left);
         const high = Math.min(one.box.bottom, two.box.bottom) - Math.max(one.box.top, two.box.top);
         // The box of a line is higher than its letters.

@@ -118,7 +118,7 @@ export const filterStyles = css`
     margin: 16px 0 4px;
     font-size: 14px;
     font-weight: 500;
-    line-height: 20px;
+    line-height: 1.43;
     color: var(--secondary-text-color, #5f6368);
   }
   input,
@@ -142,8 +142,8 @@ export const filterStyles = css`
   }
   input:focus-visible,
   select:focus-visible {
-    outline: 2px solid var(--primary-color, #03a9f4);
-    outline-offset: -2px;
+    outline: 2px solid var(--ztc-accent);
+    outline-offset: 2px;
   }
   .dropdown {
     position: relative;
@@ -161,8 +161,8 @@ export const filterStyles = css`
     pointer-events: none;
   }
   .dropdown.on select {
-    border-color: var(--primary-color, #03a9f4);
-    box-shadow: inset 0 0 0 1px var(--primary-color, #03a9f4);
+    border-color: var(--ztc-accent);
+    box-shadow: inset 0 0 0 1px var(--ztc-accent);
   }
   .filter {
     display: flex;
@@ -174,7 +174,7 @@ export const filterStyles = css`
     text-align: left;
   }
   .filter[aria-pressed='true'] ha-icon {
-    color: var(--primary-color, #03a9f4);
+    color: var(--ztc-accent);
   }
   .filter:disabled {
     opacity: 0.5;

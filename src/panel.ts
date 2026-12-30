@@ -118,7 +118,7 @@ export const panelStyles = css`
   .note {
     margin: 0 0 12px;
     font-size: 13px;
-    line-height: 18px;
+    line-height: 1.385;
     color: var(--secondary-text-color, #5f6368);
   }
   .foot {
@@ -132,12 +132,22 @@ export const panelStyles = css`
   .result {
     flex: 0 0 100%;
     font-size: 13px;
-    line-height: 18px;
+    line-height: 1.385;
   }
   .foot button {
     min-height: 44px;
     padding: 0 12px;
     font-weight: 500;
+  }
+  /* A phone held sideways or 400 % zoom: everything scrolls together. */
+  @media (max-height: 400px) {
+    .surface {
+      overflow-y: auto;
+    }
+    .panel .body {
+      flex: none;
+      overflow: visible;
+    }
   }
   .foot .show {
     flex: 1;
@@ -147,5 +157,11 @@ export const panelStyles = css`
   .show:disabled {
     opacity: 0.5;
     cursor: default;
+  }
+  @media (forced-colors: active) {
+    .panel,
+    .foot .show {
+      border: 1px solid CanvasText;
+    }
   }
 `;
