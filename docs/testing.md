@@ -33,12 +33,13 @@ axe finds only part of the problems. Each requirement (A11Y-*, USE-*) therefore 
 | Texts: both languages complete, length | Unit | I18N-1, USE-7 |
 | Roles, states, focus after an action, status messages | Component or Accessibility | A11Y-1, A11Y-4, A11Y-6, A11Y-9, A11Y-16, A11Y-17, A11Y-19, A11Y-20 |
 | axe in every state, light and dark | Accessibility | A11Y-2, A11Y-5, A11Y-10 |
-| Contrast of bars, icons, borders and focus, measured from the rendered colours | Accessibility | A11Y-8, A11Y-11, USE-2 |
+| Contrast of text, bars, icons, borders and focus, measured from the rendered colours in four themes. Text too, because axe skips it on layered backgrounds | Accessibility | A11Y-8, A11Y-10, A11Y-11, USE-2, THEME-2 |
+| Translucent theme: nothing shines through. Dialog colour and font of the theme | Accessibility | THEME-3 to THEME-5 |
 | Accessibility tree as a fixed snapshot | Accessibility | A11Y-18, A11Y-19 |
 | 320 px, 320 × 256 px, 200 % text, text spacing | Accessibility | A11Y-13 to A11Y-15 |
 | Forced colours, reduced motion | Accessibility | A11Y-3, A11Y-21 |
 | Messages, tooltips, layout jumps, reset | Accessibility | USE-3 to USE-6, USE-8, USE-9 |
-| Every colour comes from the theme. Every finished requirement has a test with its ID in the title | Unit | USE-1, all |
+| Every colour comes from the theme. Every finished requirement has a test with its ID in the title | Unit | USE-1, THEME-1, all |
 | axe, keyboard and the visual editor in a real Home Assistant | End-to-end | A11Y-1, A11Y-2, A11Y-20, A11Y-22 |
 | Working through typical tasks in a browser, and looking at screenshots of the changed states | By hand, by the author of the change | USE-*, A11Y-12, A11Y-13, A11Y-21 |
 

@@ -8,9 +8,9 @@ const files = (folder: string, end: string): string[] =>
     .map((name) => `${folder}/${name}`);
 
 /** Rows of the tables in the specification: | A11Y-1 | done | … */
-const requirements = [...read('docs/spec.md').matchAll(/^\| ((?:A11Y|USE)-\d+) \| (\w+) \|/gm)].map(
-  ([, id = '', status = '']) => ({ id, status }),
-);
+const requirements = [
+  ...read('docs/spec.md').matchAll(/^\| ((?:A11Y|USE|THEME)-\d+) \| (\w+) \|/gm),
+].map(([, id = '', status = '']) => ({ id, status }));
 const titles = ['test', 'a11y', 'e2e']
   .flatMap((folder) => files(folder, '.ts'))
   .flatMap((file) => [...read(file).matchAll(/(?:test|it|describe)\(\s*(['"`])(.*?)\1/gs)])
@@ -19,7 +19,7 @@ const titles = ['test', 'a11y', 'e2e']
 const report = read('docs/accessibility.md');
 const names = (text: string, id: string): boolean => new RegExp(`\\b${id}\\b`).test(text);
 
-describe('requirements for accessibility and usability', () => {
+describe('requirements for accessibility, usability and themes', () => {
   it('finds the requirements and their tests', () => {
     expect(requirements.length).toBeGreaterThan(30);
     expect(titles).toContain('A11Y-1');
@@ -39,12 +39,14 @@ describe('requirements for accessibility and usability', () => {
 describe('look', () => {
   const sources = files('src', '.ts').map((file) => ({ file, text: read(file) }));
 
-  it('USE-1 takes every colour from the theme', () => {
+  it('USE-1 THEME-1 takes every colour from the theme', () => {
     const fixed = sources.flatMap(({ file, text }) =>
       text
         .split('\n')
-        // Allowed: the fallback of a theme variable and the shade behind dialogs.
+        // Allowed: the fallback of a theme variable, a colour made from one, and the shade behind
+        // dialogs.
         .map((line) => line.replace(/var\(--[\w-]+, #[0-9a-f]{3,8}\)/g, ''))
+        .map((line) => line.replace(/rgb\(from (?:red)? ?r g b \/ 1\)/g, ''))
         .filter((line) => /#[0-9a-f]{3,8}\b(?!\w)|\b(?:rgb|hsl)a?\(/i.test(line))
         .filter((line) => !/^\s*background: rgba?\(0[ ,]+0[ ,]+0/.test(line))
         .map((line) => `${file}: ${line.trim()}`),

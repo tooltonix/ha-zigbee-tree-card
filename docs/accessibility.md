@@ -13,7 +13,7 @@ This page does not claim conformance. It says what was checked, how, and what is
 | Browser | Chromium only |
 | States | List, collapsed, selected, search, filter, both panels, no match, details, scan running, timeout, scan failed, connection lost, old map, no map, first scan running, sensor not ready, no rights, unknown sensor, no live results, deep levels, long names (`a11y/states.ts`) |
 | axe | Each state in light and dark, on phone and desktop, in English and German, and once in a custom theme |
-| Contrast of graphics | Each state in light, dark and a custom theme |
+| Contrast of text and graphics | Each state in light, dark, a custom theme and one with translucent cards. The translucent theme and the measured text came after version 0.5.1 |
 | Cut off or overlapping text | Each state at five sizes and text settings, in German, whose texts are longer |
 | Screenshots | All states in the light theme before the fixes, a choice of ten after them, also dark, 200 % text, forced colours, 320 × 256 px and desktop |
 | Visual editor | In a real Home Assistant 2026.12, both languages, both themes, phone and desktop |
@@ -111,7 +111,8 @@ WCAG 2.2 no longer contains 4.1.1.
 | A11Y-21 Forced colours | Bars, edges and the state of buttons vanished. They stay now. Simulated in Chromium, not checked on Windows |
 | USE-5 Messages | "No map yet" also appeared if the sensor was not ready or the first scan was running. Timeout, old map, missing MQTT and filters without a result did not say what to do. A card with a wrong sensor kept the map of the one before |
 | USE-9 Warning icons | The details did not say "Unavailable", "Not seen for a long time" or "No answer" |
-| USE-1 to USE-4, USE-6 to USE-8 | Nothing found |
+| USE-2, THEME-3 Themes | After version 0.5.1: with translucent cards the page shone through panels, dialogs and the selection bar, and the numbers on the round buttons were hardly visible. Opaque colours lie below them now |
+| USE-1, USE-3, USE-4, USE-6 to USE-8 | Nothing found |
 
 Tasks that were played through: find out why a sensor is unavailable, find a device by name, scan for the first time, and recover from a scan that fails. Each works without a detour.
 
@@ -120,7 +121,7 @@ Tasks that were played through: find out why a sensor is unavailable, find a dev
 - **Not tested with real screen readers** (NVDA, JAWS, VoiceOver, TalkBack), voice control, switch devices or a real high contrast mode. Not verifiable with the means of this project. Nobody should conclude that they work.
 - **Only Chromium was used.** Firefox and Safari were not checked.
 - **Visual editor, 1.4.3:** in the default dark theme, the labels inside the text fields of Home Assistant have a contrast of 4.34:1 instead of 4.5:1. The fields and their colours belong to Home Assistant. axe checks the editor in the light theme only, so that nothing has to be ignored.
-- **Themes, 1.4.3 and 1.4.11:** the card uses the colours of the theme. If they are too weak against each other, so is the card.
+- **Themes, 1.4.3 and 1.4.11:** the card uses the colours of the theme. If they are too weak against each other, so is the card. With translucent cards, the contrast of the list also depends on the wallpaper behind the card.
 - **Truncated names:** a long name ends with "…" after two lines. The details show it in full.
 - **Decoration below 3:1:** the vertical guide lines and the unlit bars. The indent, the level for screen readers and the number say the same.
 - **Close button:** it is at the top right of panels and dialogs. Home Assistant puts it at the top left.

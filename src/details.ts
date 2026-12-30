@@ -111,7 +111,8 @@ export const detailsStyles = css`
     border-radius: 16px;
     overflow: auto;
     color: var(--primary-text-color, #212121);
-    background: var(--card-background-color, #fff);
+    background-color: Canvas;
+    background-image: var(--ztc-dialog);
   }
   .details::backdrop {
     background: rgb(0 0 0 / 45%);

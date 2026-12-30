@@ -1122,6 +1122,30 @@ export class ZigbeeTreeCard extends LitElement {
           var(--warning-color, #ffa600) 70%,
           var(--primary-text-color, #212121)
         );
+        /* Some themes have translucent cards. What lies on top of something else puts the page
+           colour below the card colour, and Canvas below both, so that nothing shines through. */
+        --ztc-page: linear-gradient(
+          var(--primary-background-color, #fafafa),
+          var(--primary-background-color, #fafafa)
+        );
+        --ztc-surface: linear-gradient(
+            var(--card-background-color, #fff),
+            var(--card-background-color, #fff)
+          ),
+          var(--ztc-page);
+        /* The same variable as the dialogs of Home Assistant. */
+        --ztc-dialog: linear-gradient(
+            var(--ha-dialog-surface-background, var(--card-background-color, #fff)),
+            var(--ha-dialog-surface-background, var(--card-background-color, #fff))
+          ),
+          var(--ztc-page);
+      }
+      /* Forced colours replace colours, but not images. */
+      @media (forced-colors: active) {
+        :host {
+          --ztc-surface: none;
+          --ztc-dialog: none;
+        }
       }
       ha-card {
         display: block;
@@ -1195,8 +1219,14 @@ export class ZigbeeTreeCard extends LitElement {
         font-size: 12px;
         font-weight: 500;
         line-height: 1;
-        color: var(--card-background-color, #fff);
+        color: var(--primary-background-color, #fafafa);
         background: var(--primary-text-color, #212121);
+      }
+      /* Also readable if the theme makes the page translucent. */
+      @supports (color: rgb(from red r g b / 1)) {
+        .badge {
+          color: rgb(from var(--primary-background-color, #fafafa) r g b / 1);
+        }
       }
       .scan[aria-disabled='true'] {
         cursor: default;
@@ -1240,7 +1270,8 @@ export class ZigbeeTreeCard extends LitElement {
         padding: 0 0 0 12px;
         border-radius: 12px;
         border: 1px solid var(--divider-color, #c7c7c7);
-        background: var(--card-background-color, #fff);
+        background-color: Canvas;
+        background-image: var(--ztc-surface);
         font-size: 13px;
         line-height: 1.385;
       }
