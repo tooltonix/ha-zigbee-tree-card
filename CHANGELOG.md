@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.5.2](https://github.com/tooltonix/ha-zigbee-tree-card/compare/v0.5.1...v0.5.2) (2026-12-30)
+
+
+### Bug Fixes
+
+* give the map package a file name that Home Assistant accepts ([b2ad18a](https://github.com/tooltonix/ha-zigbee-tree-card/commit/b2ad18aecd729908f3bb527c3d33089ccf00bf1e))
+* ignore damaged maps and impossible times ([b2ad18a](https://github.com/tooltonix/ha-zigbee-tree-card/commit/b2ad18aecd729908f3bb527c3d33089ccf00bf1e))
+* keep panels and badges readable in translucent themes ([#35](https://github.com/tooltonix/ha-zigbee-tree-card/issues/35)) ([d33ae87](https://github.com/tooltonix/ha-zigbee-tree-card/commit/d33ae87c74e9855f766ad6670cbe1ee7db2410d3))
+* ship the licence of Lit with the card ([b2ad18a](https://github.com/tooltonix/ha-zigbee-tree-card/commit/b2ad18aecd729908f3bb527c3d33089ccf00bf1e))
+
 ## [0.5.1](https://github.com/tooltonix/ha-zigbee-tree-card/compare/v0.5.0...v0.5.1) (2026-12-30)
 
 
