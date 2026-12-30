@@ -224,7 +224,7 @@ test('USE-5: messages say what to do next', async ({ page }) => {
 test('USE-4: works without any option', async ({ page }) => {
   const card = await enter(page, 'list');
   await change(card, (element) => element.setConfig({}));
-  await expect(card.locator('li')).toHaveCount(19);
+  await expect(card.locator('li')).toHaveCount(20);
   await expect(card.locator('.message.warn, .empty')).toHaveCount(0);
 });
 
