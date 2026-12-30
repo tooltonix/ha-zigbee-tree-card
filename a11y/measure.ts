@@ -312,7 +312,8 @@ export async function accessibilityTree(card: Locator): Promise<string> {
     const node = byId.get(id);
     if (!node) return;
     const role = node.role?.value ?? 'none';
-    const name = node.name?.value.trim().replace(/\s+/g, ' ') ?? '';
+    // Some versions of Chromium name a term after its text, which follows anyway.
+    const name = role === 'term' ? '' : (node.name?.value.trim().replace(/\s+/g, ' ') ?? '');
     // Text counts only if no control has already said it.
     const text = role === 'StaticText' && name !== '' && !/button|heading|option/.test(parent);
     const shown = !node.ignored && (text || !PLAIN.includes(role));
