@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Zigbee Tree Card">
+<rect width="64" height="64" rx="15" fill="#f6a821"/>
+<path d="M11 53C7 27 24 9 54 10C56 40 38 57 11 53Z" fill="#1b1d2a"/><g fill="none" stroke="#f6a821" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 56L44 20"/><path d="M24 40V26"/><path d="M34 30V19"/><path d="M24 40H38"/><path d="M34 30H45"/></g><g fill="#f6a821"><circle cx="24" cy="25" r="3.6"/><circle cx="38" cy="40" r="3.6"/><circle cx="44" cy="20" r="3.6"/></g>
+</svg>
