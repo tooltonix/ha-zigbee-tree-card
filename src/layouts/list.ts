@@ -436,8 +436,13 @@ export const listStyles = css`
   .dim .label {
     color: var(--secondary-text-color, #5f6368);
   }
+  /* Not the whole circle, because the number of the level has to stay readable. */
   .faded .icon,
   .dim .icon {
+    background: color-mix(in srgb, var(--primary-color, #03a9f4) 10%, transparent);
+  }
+  .faded .icon ha-icon,
+  .dim .icon ha-icon {
     opacity: 0.6;
   }
   .link {
