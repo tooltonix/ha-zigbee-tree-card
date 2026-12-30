@@ -14,9 +14,10 @@ We implement from described behaviour, not from its source. It is MIT-licensed; 
 | Fills a panel view, configurable height | LAY-6 | Big screen |
 | Zigbee2MQTT | SRC-1 | 0.1 |
 | ZHA, network switch in the header | SRC-3, SRC-4 | ZHA and batteries |
-| Search by name, area, model, battery type | FIND-1 | 0.2 |
+| Search by name, area, model | FIND-1 | 0.2 |
+| Search by battery type | FIND-1, DET-2 | ZHA and batteries |
 | Highlight the route to the coordinator | FIND-2 | 0.2 |
-| Filter chips | FIND-3 | 0.2 |
+| Filters | FIND-3 | 0.2 |
 | Device details | DET-1 | 0.2 |
 | Battery types | DET-2 | ZHA and batteries |
 | Last known battery level of unavailable devices | DET-3 | 0.2 |
@@ -25,6 +26,8 @@ We implement from described behaviour, not from its source. It is MIT-licensed; 
 | Warning about an old scan | MAP-8 | 0.1 |
 | Languages | I18N-1 | 0.1 (English, German) |
 | Browser demo | Roadmap | 0.1 |
+
+A name instead of a number means: planned, not available yet. See the [roadmap](roadmap.md).
 
 ## What this card adds
 
