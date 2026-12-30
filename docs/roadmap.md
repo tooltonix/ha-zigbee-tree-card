@@ -51,6 +51,12 @@ Each version is usable on its own. Version 1.0 covers the [reference card](compa
 - [x] Panels from the right for problems and for search with all filters
 - [x] Closing a panel keeps search and filters
 
+## 0.6 – Way as a tree
+
+- [x] The details show the way to the coordinator as a small tree, from the coordinator down to the device
+- [x] No number for deep levels in the list any more
+- [x] A funnel for the filter button
+
 ## Accessibility and usability
 
 - [x] Requirements in the specification, rules for contributions

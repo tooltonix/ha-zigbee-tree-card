@@ -61,7 +61,7 @@
   "humidity": "Humidity",
   "area": "Area",
   "model": "Model",
-  "parent": "Connected through",
+  "way": "Way to the coordinator",
   "hops": "Hops",
   "last_battery": "last {percent}, {time}",
   "close": "Close",
