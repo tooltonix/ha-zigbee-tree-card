@@ -64,7 +64,7 @@ The Marketplace takes its list from [hacs/default](https://github.com/hacs/defau
 - [x] Bring code, documentation and project files up to the requirements
 - [ ] Release a version with these changes, after a successful check with `hacs/action`
 - [ ] Apply for the default catalog
-- [ ] After the card is accepted, simplify the installation in the README: search for the card in the Marketplace. Adding it as a custom repository is then no longer needed, and neither is a GitHub account.
+- [ ] After the card is accepted, the installation gets simpler, because adding it as a custom repository is no longer needed, and neither is a GitHub account. Remove those steps from the README; searching in the Marketplace is enough.
 
 The next milestones have no version number yet, so that smaller releases fit in between.
 
