@@ -60,22 +60,11 @@ ZHA, deCONZ, Thread and Z-Wave are not supported.
 
 The Marketplace is built into Home Assistant since version 2026.11 and replaces HACS. You need administrator rights.
 
-1. Go to **Settings > Marketplace** and search for **Zigbee Tree Card**. If it is not listed, add it from its link as described below.
+1. Go to **Settings > Marketplace** and search for **Zigbee Tree Card**.
 2. Open it and choose **Install**.
 3. Reload the browser page.
 
 New versions appear under **Settings > Updates**.
-
-**Not listed?** The card is not in the default catalog yet. Add it from its link, which needs a GitHub account:
-
-[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=tooltonix&repository=ha-zigbee-tree-card&category=plugin)
-
-Or by hand:
-
-1. Go to **Settings > Marketplace** and choose **Add from link**.
-2. Enter `https://github.com/tooltonix/ha-zigbee-tree-card` and the type **Dashboard**. Connect your GitHub account if you are asked to.
-
-Then install it as above.
 
 ### Manual
 

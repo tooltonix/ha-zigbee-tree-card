@@ -68,9 +68,9 @@ Each version is usable on its own. Version 1.0 covers the [reference card](compa
 The Marketplace takes its list from [hacs/default](https://github.com/hacs/default). The application comes before 1.0, because its review can take months.
 
 - [x] Bring code, documentation and project files up to the requirements
-- [ ] Release a version with these changes, after a successful check with `hacs/action`
-- [ ] Apply for the default catalog
-- [ ] After the card is accepted, the installation gets simpler, because adding it as a custom repository is no longer needed, and neither is a GitHub account. Remove those steps from the README; searching in the Marketplace is enough.
+- [x] Release a version with these changes, after a successful check with `hacs/action`
+- [x] Apply for the default catalog, accepted on 2026-12-31 ([hacs/default#17669](https://github.com/hacs/default/pull/17669))
+- [x] Shorten the installation in the README: searching in the Marketplace is enough
 
 The next milestones have no version number yet, so that smaller releases fit in between.
 
